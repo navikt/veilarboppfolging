@@ -1,0 +1,1 @@
+alter table siste_sykmeldingstatus rename column ikke_lenger_sykmeldt_uten_arbeidsgiver_hendelse_utlost to ikke_lenger_sykmeldt_hendelse_utlost;

@@ -128,7 +128,7 @@ class SisteSykmeldingstatusService(
                             }
                         )
                     )
-                    sisteSykmeldingstatusRepository.oppdaterIkkeLengerSykmeldtUtenArbeidsgiverHendelseUtlost(sisteSykmeldingstatus.oppfolgingsperiodeId)
+                    sisteSykmeldingstatusRepository.oppdaterIkkeLengerSykmeldtHendelseUtlost(sisteSykmeldingstatus.oppfolgingsperiodeId)
                 }
             } catch (e: Exception) {
                 log.error("Feil ved behandling av oppfølgingsperiode med id ${sisteSykmeldingstatus.oppfolgingsperiodeId} med avsluttet syketilfelle", e)
