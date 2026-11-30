@@ -155,7 +155,7 @@ class SisteSykmeldingstatusRepositoryTest {
             harArbeidsgiver = false,
         )
         sisteSykmeldingstatusRepository.lagreSisteSykmeldingstatus(sisteSykmeldingstatus)
-        sisteSykmeldingstatusRepository.oppdaterIkkeLengerSykmeldtUtenArbeidsgiverHendelseUtlost(oppfolgingsperiodeUuid)
+        sisteSykmeldingstatusRepository.oppdaterIkkeLengerSykmeldtHendelseUtlost(oppfolgingsperiodeUuid)
 
         assertThat(sisteSykmeldingstatusRepository.hentSykmeldteMedStatusAvsluttetSomIkkeErBehandlet(avsluttetTidligereEnn)).isEmpty()
     }

@@ -15,7 +15,7 @@ class SisteSykmeldingstatusRepository(
             INSERT INTO siste_sykmeldingstatus(oppfolgingsperiode_uuid, fnr, startdato, sluttdato, har_arbeidsgiver)
             VALUES (:oppfolgingsperiodeId, :fnr, :startdato, :sluttdato, :harArbeidsgiver)
             ON CONFLICT (oppfolgingsperiode_uuid) 
-            DO UPDATE SET updated_at = current_timestamp, fnr = :fnr, startdato = :startdato, sluttdato = :sluttdato, har_arbeidsgiver = :harArbeidsgiver, ikke_lenger_sykmeldt_uten_arbeidsgiver_hendelse_utlost = NULL
+            DO UPDATE SET updated_at = current_timestamp, fnr = :fnr, startdato = :startdato, sluttdato = :sluttdato, har_arbeidsgiver = :harArbeidsgiver, ikke_lenger_sykmeldt_hendelse_utlost = NULL
         """.trimIndent()
         db.update(
             sql, mapOf(
@@ -50,17 +50,17 @@ class SisteSykmeldingstatusRepository(
         val sql = """
             SELECT * FROM siste_sykmeldingstatus ss
             WHERE ss.sluttdato < :avsluttetTidligereEnn
-            AND ss.ikke_lenger_sykmeldt_uten_arbeidsgiver_hendelse_utlost IS NULL
+            AND ss.ikke_lenger_sykmeldt_hendelse_utlost IS NULL
         """.trimIndent()
         return db.query(sql, mapOf("avsluttetTidligereEnn" to avsluttetTidligereEnn)) { rs, _ ->
             rs.toSisteSykmeldingstatus()
         }
     }
 
-    fun oppdaterIkkeLengerSykmeldtUtenArbeidsgiverHendelseUtlost(oppfolgingsperiodeId: UUID) {
+    fun oppdaterIkkeLengerSykmeldtHendelseUtlost(oppfolgingsperiodeId: UUID) {
         val sql = """
             UPDATE siste_sykmeldingstatus
-            SET ikke_lenger_sykmeldt_uten_arbeidsgiver_hendelse_utlost = current_timestamp
+            SET ikke_lenger_sykmeldt_hendelse_utlost = current_timestamp
             WHERE oppfolgingsperiode_uuid = :oppfolgingsperiodeId
         """.trimIndent()
         db.update(sql, mapOf("oppfolgingsperiodeId" to oppfolgingsperiodeId.toString()))
