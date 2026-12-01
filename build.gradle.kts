@@ -6,7 +6,7 @@ val poaoTilgangVersion = "4.2026.11.23_08.40-fd799ad27a28"
 val wiremockVersion = "3.13.2"
 val schedlockVersion = "7.11.0"
 val googleCloudLibrariesBomVersion = "26.94.0"
-val springDoc = "3.2.0"
+val springDoc = "3.2.1"
 val tmsMicrofrontendBuilder = "3.0.0"
 val tmsVarselBuilder = "2.2.0"
 val logstashVersion = "9.0"
@@ -123,7 +123,7 @@ dependencies {
     testImplementation("no.nav.common:test:$commonVersion")
     testImplementation("org.springframework.graphql:spring-graphql-test")
     testImplementation("io.zonky.test:embedded-database-spring-test:2.8.0")
-    testImplementation("io.zonky.test:embedded-postgres:2.2.2")
+    testImplementation("io.zonky.test:embedded-postgres:2.2.3")
     testImplementation(platform("io.zonky.test.postgres:embedded-postgres-binaries-bom:18.6.0"))
     testImplementation("junit:junit")
     testImplementation("org.junit.vintage:junit-vintage-engine")
