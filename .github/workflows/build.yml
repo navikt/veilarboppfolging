@@ -41,7 +41,7 @@ jobs:
         run: ./gradlew build
 
       - name: Generate and output SBOM
-        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
         with:
           path: 'build/libs'
           format: 'cyclonedx-json'
@@ -50,7 +50,7 @@ jobs:
           upload-artifact: 'true'
 
       - name: Build and push Docker image
-        uses: nais/docker-build-push@6394144a53cad0332745f24a8302f5efaf81719a
+        uses: nais/docker-build-push@3e42fae6ac1ea2bd479af6e343f711cc0a47f6ef
         id: docker-build-push
         with:
           team: poao # This is not app namespace but team which is admin in github
