@@ -1,6 +1,6 @@
 val kotlinVersion = "2.4.21"
 val flywayVersion = "13.13.0"
-val commonVersion = "4.2026.11.24_01.21-c252fd5dd64e"
+val commonVersion = "4.2026.12.02_07.46-685e4d5ddb15"
 val ptoSchemaVersion = "2.2026.06.16_10.51-c03b8278b27d"
 val poaoTilgangVersion = "4.2026.11.23_08.40-fd799ad27a28"
 val wiremockVersion = "3.13.2"
