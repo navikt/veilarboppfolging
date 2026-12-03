@@ -16,6 +16,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.within
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
+import kotlin.jvm.optionals.getOrNull
 import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.ArbeidssokerperiodeAvsluttetHendelseType
 import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.ArbeidssøkerPeriodeAvsluttet
 import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.ForlengelseHendelseType
@@ -137,7 +138,7 @@ class KandidatForUtmeldingServiceTest : IntegrationTest() {
     }
 
     @Test
-    fun `lagreKandidatForUtmelding avslutter oppfølging hvis bruker inaktiveres i Arena og kan avsluttes`() {
+    fun `lagreKandidatForUtmelding avslutter ikke oppfølging hvis bruker inaktiveres i Arena, lagrer hendelse`() {
         mockSytemBrukerAuthOk(AKTOR_ID, FNR)
         setBrukerUnderOppfolging(AKTOR_ID, FNR)
         setLocalArenaOppfolging(AKTOR_ID, Formidlingsgruppe.ARBS)
@@ -157,13 +158,15 @@ class KandidatForUtmeldingServiceTest : IntegrationTest() {
         )
 
         val hendelse = kandidatForUtmeldingRepository.hentSisteHendelseForKandidat(oppfolgingsperiodeUuid)
-        assertThat(hendelse).isNull()
+        assertThat(hendelse).isNotNull
+        assertThat(hendelse?.type).isEqualTo(InaktivertIArenaHendelseType.INAKTIVERT_I_ARENA)
+        assertThat(oppfolgingsPeriodeRepository.hentGjeldendeOppfolgingsperiode(AKTOR_ID).getOrNull()).isNotNull
         assertThat(kandidatForUtmeldingRepository.erKandidatSomIkkeKunneAvsluttes(oppfolgingsperiodeUuid)).isFalse
         assertThat(kandidatForUtmeldingRepository.erAktivEllerForlengetKandidatForUtmelding(oppfolgingsperiodeUuid)).isFalse
     }
 
     @Test
-    fun `lagreKandidatForUtmelding avslutter ikke oppfølging hvis bruker inaktiveres i Arena og ikke kan avsluttes pga ungdomsprogram`() {
+    fun `lagreKandidatForUtmelding avslutter ikke oppfølging hvis bruker inaktiveres i Arena og ikke kan avsluttes pga ungdomsprogram, lagrer hendelse`() {
         mockSytemBrukerAuthOk(AKTOR_ID, FNR)
         setBrukerUnderOppfolging(AKTOR_ID, FNR)
         setLocalArenaOppfolging(AKTOR_ID, Formidlingsgruppe.ARBS)
@@ -185,8 +188,9 @@ class KandidatForUtmeldingServiceTest : IntegrationTest() {
         val hendelse = kandidatForUtmeldingRepository.hentSisteHendelseForKandidat(oppfolgingsperiodeUuid)
         assertThat(hendelse).isNotNull
         assertThat(hendelse?.type).isEqualTo(InaktivertIArenaHendelseType.INAKTIVERT_I_ARENA)
-        assertThat(kandidatForUtmeldingRepository.erKandidatSomIkkeKunneAvsluttes(oppfolgingsperiodeUuid)).isTrue
+        assertThat(kandidatForUtmeldingRepository.erKandidatSomIkkeKunneAvsluttes(oppfolgingsperiodeUuid)).isFalse
         assertThat(kandidatForUtmeldingRepository.erAktivEllerForlengetKandidatForUtmelding(oppfolgingsperiodeUuid)).isFalse
+        assertThat(oppfolgingsPeriodeRepository.hentGjeldendeOppfolgingsperiode(AKTOR_ID).getOrNull()).isNotNull
     }
 
     @Test
