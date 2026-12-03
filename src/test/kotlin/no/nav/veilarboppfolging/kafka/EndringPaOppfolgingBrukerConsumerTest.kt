@@ -27,6 +27,8 @@ import no.nav.veilarboppfolging.config.ApplicationConfig.SYSTEM_USER_NAME
 import no.nav.veilarboppfolging.ident.randomAktorId
 import no.nav.veilarboppfolging.ident.randomFnr
 import no.nav.veilarboppfolging.kafka.TestUtils.oppfølgingsBrukerEndret
+import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.InaktivertIArena
+import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.InaktivertIArenaHendelseType
 import no.nav.veilarboppfolging.oppfolgingsbruker.SystemRegistrant
 import no.nav.veilarboppfolging.oppfolgingsbruker.VeilederRegistrant
 import no.nav.veilarboppfolging.oppfolgingsbruker.arena.ArenaOppfolgingTilstandOppslagResult
@@ -315,7 +317,7 @@ class EndringPaOppfolgingBrukerConsumerTest: IntegrationTest() {
     }
 
     @Test
-    fun `skal utmeldes hvis arena sier ikke ISERV og bruker var IARBS`() {
+    fun `skal ikke utmeldes hvis arena sier ikke ISERV og bruker var IARBS`() {
         val fnr = randomFnr()
         val aktorId = randomAktorId()
         mockInternBrukerAuthOk(UUID.randomUUID(), aktorId, fnr)
@@ -338,10 +340,13 @@ class EndringPaOppfolgingBrukerConsumerTest: IntegrationTest() {
         val statusEtterEndring = oppfolgingsStatusRepository.hentOppfolging(aktorId)
         val periode = oppfolgingsPeriodeRepository.hentOppfolgingsperioder(aktorId)
         assert(statusEtterEndring.isPresent)
-        assertEquals(periode.size, 1)
-        assertEquals(periode.first().avsluttetAv, SYSTEM_USER_NAME)
-        assertEquals(periode.first().begrunnelse, ArenaIservKanIkkeReaktiveres.BEGRUNNELSE)
-        assertThat(statusEtterEndring.get().underOppfolging).isFalse()
+        assertThat(statusEtterEndring.get().localArenaOppfolging.get().iservFraDato).isNotNull
+        assertEquals(1, periode.size)
+        assertEquals(null, periode.first().sluttDato)
+        assertThat(statusEtterEndring.get().underOppfolging).isTrue()
+        val utmeldingshendelse = kandidatForUtmeldingRepository.hentAlleKandidatForUtmeldingHendelser(aktorId).firstOrNull()
+        assertThat(utmeldingshendelse).isNotNull
+        assertEquals(InaktivertIArenaHendelseType.INAKTIVERT_I_ARENA, utmeldingshendelse?.type)
     }
 
     @Test

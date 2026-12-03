@@ -57,7 +57,6 @@ class AapHendelseServiceTest {
             transactor,
             mock(),
             mock(),
-            mock(),
         )
     )
 

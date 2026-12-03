@@ -10,22 +10,20 @@ import no.nav.common.types.identer.Fnr
 import no.nav.veilarboppfolging.eventsLogger.BigQueryClient
 import no.nav.veilarboppfolging.kandidatForUtmelding.dto.KandidatForUtmeldingTagDto
 import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.ArbeidssøkerPeriodeAvsluttet
-import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.ForlengelseOpprettetEllerEndretHendelse
-import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.ForlengelseUtløptHendelse
 import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.AvsluttetAapSak
 import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.EndretFolkeregisterstatus
+import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.ForlengelseOpprettetEllerEndretHendelse
+import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.ForlengelseUtløptHendelse
 import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.IkkeLengerSykmeldtHendelse
 import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.InaktivertIArena
 import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.KandidatForUtmeldingHendelse
 import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.KandidatForUtmeldingHendelseType
-import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.ArenaIservKanIkkeReaktiveres
 import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.KanIkkeAvslutteBegrunnelse
 import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.KandidatUtmeldtEtter28Dager
 import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.KunneIkkeAvsluttes
 import no.nav.veilarboppfolging.repository.OppfolgingsPeriodeRepository
 import no.nav.veilarboppfolging.service.AvsluttOppfolgingService
 import no.nav.veilarboppfolging.service.KafkaProducerService
-import no.nav.veilarboppfolging.service.MetricsService
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
@@ -41,7 +39,6 @@ class KandidatForUtmeldingService(
     private val transactor: TransactionTemplate,
     private val kafkaProducerService: KafkaProducerService,
     private val bigQueryClient: BigQueryClient,
-    private val metricsService: MetricsService,
 ) {
     private val BATCH_SIZE = 1000
     private val logger = LoggerFactory.getLogger(this::class.java)
@@ -76,6 +73,13 @@ class KandidatForUtmeldingService(
                 logger.warn("Kandidat med oppfølgingsperiode ${hendelse.oppfolgingsperiodeUuid} er allerede aktiv kandidat for utmelding, skal i utgangspunktet ikke kunne skje")
                 return@executeWithoutResult
             }
+
+            if (hendelse is InaktivertIArena) {
+                logger.info("Oppfølgingsperiode med id ${hendelse.oppfolgingsperiodeUuid} er inaktivert i Arena. Avslutter ikke oppfølging, men lagrer hendelsen for historikk")
+                kandidatForUtmeldingRepository.insertUtmeldingsHendelse(hendelse)
+                return@executeWithoutResult
+            }
+
             if (erHendelseSomAktivererKandidat && !avslutningsstatus.kanAvslutte) {
                 if (!avslutningsstatus.underOppfolging) {
                     logger.info("Kandidat med oppfølgingsperiode ${hendelse.oppfolgingsperiodeUuid} er ikke under oppfølging, fjerner fra kandidat for utmelding hvis den finnes")
@@ -97,19 +101,9 @@ class KandidatForUtmeldingService(
                 return@executeWithoutResult
             }
 
-            if (hendelse is InaktivertIArena) {
-                val avsluttResultat = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(ArenaIservKanIkkeReaktiveres(aktorOppslagClient.hentAktorId(fnr)))
-                if (avsluttResultat is KunneIkkeAvsluttes) {
-                    logger.error("Kunne ikke avslutte oppfølging for oppfølgingsperiode ${hendelse.oppfolgingsperiodeUuid} etter inaktivering i Arena, selv om den nettopp kunne avsluttes!")
-                    throw IllegalStateException("Kunne ikke avslutte oppfølging for oppfølgingsperiode ${hendelse.oppfolgingsperiodeUuid} etter inaktivering i Arena, selv om den nettopp kunne avsluttes!")
-                }
-                logger.info("Utgang: Oppfølging avsluttet automatisk pga. inaktiv bruker i Arena som ikke kan reaktiveres")
-                metricsService.rapporterAutomatiskAvslutningAvOppfolging(true)
-            } else {
-                val kandidat = KandidatForUtmelding.fromHendelse(hendelse)
-                kandidatForUtmeldingRepository.lagreKandidat(kandidat)
-                sendUtmeldingskandidatTilObo(hendelse, fnr)
-            }
+            val kandidat = KandidatForUtmelding.fromHendelse(hendelse)
+            kandidatForUtmeldingRepository.lagreKandidat(kandidat)
+            sendUtmeldingskandidatTilObo(hendelse, fnr)
         }
     }
 
