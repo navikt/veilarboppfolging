@@ -3,12 +3,16 @@ package no.nav.veilarboppfolging.controller.admin.v1
 import kotlin.jvm.optionals.getOrNull
 import no.nav.common.job.JobRunner
 import no.nav.common.types.identer.AktorId
+import no.nav.common.types.identer.Fnr
 import no.nav.common.types.identer.NavIdent
+import no.nav.poao_tilgang.client.TilgangType
 import no.nav.veilarboppfolging.ForbiddenException
 import no.nav.veilarboppfolging.controller.response.Veilarbportefoljeinfo
 import no.nav.veilarboppfolging.controller.v2.request.RepubliserVeilederRequest
 import no.nav.veilarboppfolging.domain.AvsluttOppfolgingsperiodePayload
 import no.nav.veilarboppfolging.domain.RepubliserOppfolgingsperioderRequest
+import no.nav.veilarboppfolging.innsyn.BrukerdataUttrekk
+import no.nav.veilarboppfolging.innsyn.InnsynService
 import no.nav.veilarboppfolging.oppfolgingsbruker.VeilederRegistrant
 import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.AdminAvregistrering
 import no.nav.veilarboppfolging.repository.OppfolgingsPeriodeRepository
@@ -19,12 +23,14 @@ import no.nav.veilarboppfolging.service.KafkaRepubliseringService
 import no.nav.veilarboppfolging.service.ManuellStatusService
 import no.nav.veilarboppfolging.service.RepubliserOppfolgingshendelseService
 import org.slf4j.LoggerFactory
+import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
 
 const val POAO_ADMIN = "poao-admin"
 
@@ -38,6 +44,7 @@ class AdminController(
     private val oppfolgingsPeriodeRepository: OppfolgingsPeriodeRepository,
     private val avsluttOppfolgingService: AvsluttOppfolgingService,
     private val republiserOppfolgingshendelseService: RepubliserOppfolgingshendelseService,
+    private val innsynService: InnsynService,
 ) {
     private val log = LoggerFactory.getLogger(this::class.java)
 
@@ -150,8 +157,29 @@ class AdminController(
         republiserOppfolgingshendelseService.republiserOppfolgingshendelseForBruker(aktorId)
     }
 
+    @PostMapping("/innsyn")
+    fun hentInnsynsdata(@RequestBody innsynRequest: InnsynRequest): BrukerdataUttrekk {
+        sjekkTilgangTilAdmin()
+        val fnr = Fnr.ofValidFnr(innsynRequest.fnr)
+        harTilgangTilBrukerUtenGeografiskTilgangskontroll(fnr)
+        val aktorId = authService.getAktorIdOrThrow(fnr)
+        return innsynService.hentBrukerdata(
+            fnr = fnr,
+            aktorId = aktorId,
+            fraDato = innsynRequest.fraDato,
+            tilDato = innsynRequest.tilDato,
+        )
+    }
+
     private fun sjekkTilgangTilAdmin() {
         if (!authService.erInternBruker()) throw ForbiddenException("Må være internbruker")
         authService.sjekkAtApplikasjonErIAllowList(listOf(POAO_ADMIN))
+    }
+
+    private fun harTilgangTilBrukerUtenGeografiskTilgangskontroll(fnr: Fnr) {
+        val decision = authService.evaluerNavAnsattTilgangTilBrukerUtenGeografiskTilgangskontroll(fnr, TilgangType.LESE)
+        if (decision.isDeny) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Veileder har ikke tilgang til å hente innsynsdata")
+        }
     }
 }

@@ -8,6 +8,7 @@ import no.nav.common.client.aktoroppslag.AktorOppslagClient
 import no.nav.common.json.JsonUtils
 import no.nav.common.types.identer.AktorId
 import no.nav.veilarboppfolging.domain.RepubliserOppfolgingsperioderRequest
+import no.nav.veilarboppfolging.innsyn.InnsynService
 import no.nav.veilarboppfolging.repository.OppfolgingsPeriodeRepository
 import no.nav.veilarboppfolging.repository.VeilederTilordningerRepository
 import no.nav.veilarboppfolging.service.AuthService
@@ -65,6 +66,9 @@ class AdminControllerTest {
 
     @MockitoBean
     private lateinit var republiserOppfolgingshendelseService: RepubliserOppfolgingshendelseService
+
+    @MockitoBean
+    private lateinit var innsynService: InnsynService
 
     @Test
     fun republiserOppfolgingsperioder__should_return_403_if_user_missing() {
