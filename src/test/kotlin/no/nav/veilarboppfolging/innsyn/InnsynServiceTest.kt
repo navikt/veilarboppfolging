@@ -24,8 +24,6 @@ class InnsynServiceTest {
     @BeforeEach
     fun setUp() {
         DbTestUtils.cleanupTestDb()
-        jdbcTemplate.update("delete from ao_kontor")
-        jdbcTemplate.update("delete from aktive_arbeidssokerperioder")
         lagrePeriode(aktorId, gammelPeriode, "2020-01-01", "2020-12-31")
         lagrePeriode(aktorId, nyPeriode, "2024-01-01", null)
         lagrePeriode(annenAktorId, UUID.randomUUID().toString(), "2024-01-01", null)
@@ -33,8 +31,8 @@ class InnsynServiceTest {
         lagreMal(aktorId, "nytt mål", "2024-06-01")
         lagreMal(annenAktorId, "andres mål", "2024-06-01")
         jdbcTemplate.update(
-            "insert into ao_kontor (ident, aktor_id, oppfolgingsperiode_id, kontor_id) values (?, ?, ?::uuid, ?)",
-            fnr.get(), aktorId.get(), gammelPeriode, "0101",
+            "insert into veileder_tilordninger (veileder, aktor_id, sist_tilordnet, tilordning_seq, tilordnet_av_veileder) values (?, ?, ?::timestamp, nextval('veileder_tilordning_seq'), ?)",
+            "Z123456", aktorId.get(), "2020-06-01", "Z999999",
         )
         jdbcTemplate.update(
             "insert into kandidater_for_utmelding_hendelser (utmeldingshendelse_id, hendelse, hendelse_data, utfort_av, utfort_av_type, kilde, oppfolgingsperiode_uuid, hendelse_tidspunkt) values (?, 'TEST', '{\"a\": 1}'::jsonb, 'Z1', 'NAV', 'TEST', ?, now())",
@@ -51,7 +49,7 @@ class InnsynServiceTest {
         assertThat(uttrekk.tabeller).allSatisfy { assertThat(it.kolonner).isNotEmpty }
         assertThat(uttrekk.tabell("oppfolgingsperiode").rader).hasSize(2)
         assertThat(uttrekk.tabell("mal").verdier("mal")).containsExactlyInAnyOrder("gammelt mål", "nytt mål")
-        assertThat(uttrekk.tabell("ao_kontor").verdier("kontor_id")).containsExactly("0101")
+        assertThat(uttrekk.tabell("veileder_tilordninger").verdier("veileder")).containsExactly("Z123456")
         assertThat(uttrekk.tabell("kandidater_for_utmelding_hendelser").rader.single()
             .get(uttrekk.tabell("kandidater_for_utmelding_hendelser").kolonner.indexOf("hendelse_data"))
             .get("a").asInt()).isEqualTo(1)
@@ -63,7 +61,7 @@ class InnsynServiceTest {
 
         assertThat(uttrekk.tabell("oppfolgingsperiode").verdier("uuid")).containsExactly(gammelPeriode)
         assertThat(uttrekk.tabell("mal").verdier("mal")).containsExactly("gammelt mål")
-        assertThat(uttrekk.tabell("ao_kontor").rader).hasSize(1)
+        assertThat(uttrekk.tabell("veileder_tilordninger").rader).hasSize(1)
         assertThat(uttrekk.tabell("kandidater_for_utmelding_hendelser").rader).isEmpty()
         assertThat(uttrekk.tabell("kandidater_for_utmelding_hendelser").kolonner).contains("hendelse_data")
     }
@@ -74,7 +72,7 @@ class InnsynServiceTest {
 
         assertThat(uttrekk.tabell("oppfolgingsperiode").verdier("uuid")).containsExactly(nyPeriode)
         assertThat(uttrekk.tabell("mal").verdier("mal")).containsExactly("nytt mål")
-        assertThat(uttrekk.tabell("ao_kontor").rader).isEmpty()
+        assertThat(uttrekk.tabell("veileder_tilordninger").rader).isEmpty()
     }
 
     @Test

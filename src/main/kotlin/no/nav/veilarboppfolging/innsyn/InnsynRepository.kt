@@ -139,7 +139,6 @@ sealed interface Avgrensning {
 
 enum class InnsynTabell(val avgrensning: Avgrensning) {
     AKTIVE_ARBEIDSSOKERPERIODER(Avgrensning.intervallOverlapperPeriode("startet_tidspunkt", null)),
-    AO_KONTOR(Avgrensning.Oppfolgingsperiode("oppfolgingsperiode_id", "::uuid")),
     ESKALERINGSVARSEL(Avgrensning.intervallOverlapperPeriode("opprettet_dato", "avsluttet_dato")),
     HISTORIKK_FOR_REAKTIVERING(Avgrensning.Oppfolgingsperiode("oppfolgingsperiode")),
     KANDIDATER_FOR_UTMELDING(Avgrensning.Oppfolgingsperiode("oppfolgingsperiode_uuid")),
