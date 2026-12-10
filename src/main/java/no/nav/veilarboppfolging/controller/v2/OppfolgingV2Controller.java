@@ -29,7 +29,7 @@ import static no.nav.veilarboppfolging.utils.DtoMappers.tilOppfolgingPeriodeDTO;
 import static no.nav.veilarboppfolging.utils.DtoMappers.tilOppfolgingPeriodeMinimalDTO;
 
 @RestController
-@RequestMapping("/api/v2/oppfolging/perioder")
+@RequestMapping("/api/v2/oppfolging")
 public class OppfolgingV2Controller {
 
     private final OppfolgingService oppfolgingService;
