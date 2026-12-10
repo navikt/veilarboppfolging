@@ -29,7 +29,7 @@ import static no.nav.veilarboppfolging.utils.DtoMappers.tilOppfolgingPeriodeDTO;
 import static no.nav.veilarboppfolging.utils.DtoMappers.tilOppfolgingPeriodeMinimalDTO;
 
 @RestController
-@RequestMapping("/api/v2/oppfolging")
+@RequestMapping("/api/v2/oppfolging/perioder")
 public class OppfolgingV2Controller {
 
     private final OppfolgingService oppfolgingService;
@@ -98,11 +98,12 @@ public class OppfolgingV2Controller {
                 .orElse(new ResponseEntity<>(HttpStatus.NO_CONTENT));
     }
 
-    @GetMapping(value = "/perioder", params = "fnr")
+    /*@GetMapping(value = "/perioder", params = "fnr")
     public List<OppfolgingPeriodeDTO> hentOppfolgingsperioder(@RequestParam("fnr") Fnr fnr) {
         AktorId aktorId = authService.getAktorIdOrThrow(fnr);
         return hentOppfolgingsperioder(aktorId);
     }
+    */
 
     @AuthorizeAktorId(allowlist = {"veilarbvedtaksstotte", "veilarbdialog", "veilarbaktivitet"})
     @GetMapping(value = "/perioder", params = "aktorId")
