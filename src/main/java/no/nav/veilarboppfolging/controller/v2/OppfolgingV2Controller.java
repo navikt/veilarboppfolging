@@ -105,7 +105,7 @@ public class OppfolgingV2Controller {
     }
     */
 
-    @AuthorizeAktorId(allowlist = {"veilarbvedtaksstotte", "veilarbdialog", "veilarbaktivitet"})
+    /*@AuthorizeAktorId(allowlist = {"veilarbvedtaksstotte", "veilarbdialog", "veilarbaktivitet"})
     @GetMapping(value = "/perioder", params = "aktorId")
     public List<OppfolgingPeriodeDTO> hentOppfolgingsperioder(@RequestParam("aktorId") AktorId aktorId) {
         return oppfolgingService.hentOppfolgingsperioder(aktorId)
@@ -113,7 +113,7 @@ public class OppfolgingV2Controller {
                 .map(this::filtrerKvpPerioder)
                 .map(this::mapTilDto)
                 .collect(Collectors.toList());
-    }
+    }*/
 
     private OppfolgingPeriodeDTO mapTilDto(OppfolgingsperiodeEntity oppfolgingsperiode) {
         return tilOppfolgingPeriodeDTO(oppfolgingsperiode, !authService.erEksternBruker());

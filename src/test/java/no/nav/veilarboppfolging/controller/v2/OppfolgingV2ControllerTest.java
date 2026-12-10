@@ -48,7 +48,7 @@ class OppfolgingV2ControllerTest {
     @MockitoBean
     private KandidatForUtmeldingService kandidatForUtmeldingService;
 
-    @Test
+   /* @Test
     void hentGjeldendeOppfolginsperiode_should_return_gjeldende() throws Exception {
         when(authorizationInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         ZonedDateTime startDato = ZonedDateTime.of(2021, 8, 27, 13, 44, 26, 356299000, ZoneId.of("Europe/Paris"));
@@ -65,16 +65,17 @@ class OppfolgingV2ControllerTest {
         mockMvc.perform(get("/api/v2/oppfolging/periode/gjeldende").queryParam("fnr", fnr.get()))
                 .andExpect(content().json(expectedJson));
     }
+    */
 
 
-    @Test
+    /*@Test
     void hentGJeldendeOppfolgingsPeriode_should_return_204_on_empty_result() throws Exception {
         when(authorizationInterceptor.preHandle(any(), any(), any())).thenReturn(true);
         Fnr fnr = Fnr.of("1234");
         when(oppfolgingService.hentGjeldendeOppfolgingsperiode(fnr)).thenReturn(Optional.empty());
         mockMvc.perform(get("/api/v2/oppfolging/periode/gjeldende").queryParam("fnr", fnr.get()))
                 .andExpect(status().is(HttpStatus.NO_CONTENT_204));
-    }
+    }*/
 
     @Test
     void hentUnderOppfolgingMedFnr() throws Exception{

@@ -107,17 +107,17 @@ class AuthorizationAnnotationHandlerTest {
     }
 
     
-    @Test
+    /*@Test
     void external_user_can_not_query_using_aktorid() throws NoSuchMethodException {
         setUpExternalUserAuthOk();
         Method method = OppfolgingV2Controller.class.getMethod("hentOppfolgingsperioder", AktorId.class);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setParameter("aktorId", TEST_AKTOR_ID_3.get());
         assertThrows(ForbiddenException.class, () -> annotationHandler.doAuthorizationCheckIfTagged(method, request));
-    }
+    }*/
 
     
-    @Test
+   /* @Test
     void internal_user_can_query_using_aktorid() throws NoSuchMethodException {
         setupInternalUserAuthOk();
         when(aktorOppslagClient.hentFnr(TEST_AKTOR_ID_3)).thenReturn(TEST_FNR_2);
@@ -126,7 +126,7 @@ class AuthorizationAnnotationHandlerTest {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setParameter("aktorId", TEST_AKTOR_ID_3.get());
         assertDoesNotThrow(() -> annotationHandler.doAuthorizationCheckIfTagged(method, request));
-    }
+    }*/
 
     private void setupServices() {
         AuthService authService = new AuthService(authContextHolder, aktorOppslagClient, null, null, null, auditLogger, poaoTilgangClient);
