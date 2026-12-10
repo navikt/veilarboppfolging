@@ -122,7 +122,8 @@ class OppfolgingV3Controller(
     fun hentOppfolgingsperioder(@RequestBody oppfolgingRequest: OppfolgingRequest): List<OppfolgingPeriodeDTO> {
         val allowlist = listOf(
             AllowListApplicationName.VEILARBVEDTAKSSTOTTE, AllowListApplicationName.AMT_PERSON_SERVICE,
-            AllowListApplicationName.VEILARBDIRIGENT, AllowListApplicationName.VEILARBAKTIVITET
+            AllowListApplicationName.VEILARBDIRIGENT, AllowListApplicationName.VEILARBAKTIVITET,
+            AllowListApplicationName.AKTIVITET_ARENA_ACL
         )
         authService.authorizeRequest(oppfolgingRequest.fnr, allowlist)
         val aktorId = authService.getAktorIdOrThrow(oppfolgingRequest.fnr)
