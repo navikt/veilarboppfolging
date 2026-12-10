@@ -4,6 +4,7 @@ import no.nav.common.types.identer.AktorId
 import no.nav.common.types.identer.Fnr
 import no.nav.poao_tilgang.client.TilgangType
 import no.nav.veilarboppfolging.BadRequestException
+import no.nav.veilarboppfolging.ForbiddenException
 import no.nav.veilarboppfolging.client.aoKontor.AoKontorClient
 import no.nav.veilarboppfolging.client.veilarbarena.ArenaRegistreringResultat
 import no.nav.veilarboppfolging.client.veilarbarena.RegistrerIArenaError
@@ -243,7 +244,9 @@ class OppfolgingV3Controller(
         authService.skalVereEksternBruker()
         val fnr = authService.hentInnloggetPersonIdent()?.let { Fnr.of(it) }
             ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Kan ikke hente innlogget personident")
-        authService.harEksternBrukerTilgang(fnr)
+        if (!authService.harEksternBrukerTilgang(fnr)) {
+            throw ForbiddenException("Ekstern bruker har ikke tilgang")
+        }
         authService.sjekkAtApplikasjonErIAllowList(ALLOWLIST)
 
         return ResponseEntity(kontaktBrukerService.opprettOppgave(fnr), HttpStatus.OK)

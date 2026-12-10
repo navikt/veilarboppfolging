@@ -49,6 +49,7 @@ public class OppfolgingV2Controller {
         return new UnderOppfolgingV2Response(oppfolgingService.erUnderOppfolging(fnr));
     }
 
+    @AuthorizeAktorId(allowlist = {"veilarbvedtaksstotte", "veilarbdialog", "veilarbaktivitet", "veilarbregistrering", "veilarbportefolje"})
     @GetMapping(params = "aktorId")
     public UnderOppfolgingV2Response underOppfolging(@RequestParam(value = "aktorId") AktorId aktorId) {
         Fnr fnr = authService.getFnrOrThrow(aktorId);

@@ -484,6 +484,8 @@ public class AuthService {
             if (decision.isDeny()) {
                 throw new ForbiddenException("EksternBrukerTilgangTilEksternBrukerPolicyInput fikk deny");
             }
+        } else if (erEksternBruker()) {
+            throw new ForbiddenException("Ekstern bruker må være innlogget med nivå 4");
         }
     }
 

@@ -263,6 +263,28 @@ class AuthServiceTest {
     }
 
     @Test
+    void eksternBrukerMedLevel3SkalIkkeFaTilgangTilAndrePaAktorId_sjekktilgang() {
+        setupAuthService();
+        Fnr fnrInnloggetBruker = Fnr.of("23456789101");
+        Fnr fnrAnnenBruker = Fnr.of("12345678910");
+        JWTClaimsSet claims = new JWTClaimsSet.Builder()
+                .issuer("tokenx")
+                .claim("acr", "Level3")
+                .claim("pid", fnrInnloggetBruker.get())
+                .build();
+
+        AktorId aktorId = AktorId.of("123");
+        when(authContextHolder.getIdTokenClaims()).thenReturn(Optional.of(claims));
+        when(aktorOppslagClient.hentFnr(aktorId)).thenReturn(fnrAnnenBruker);
+        when(authContextHolder.erInternBruker()).thenReturn(false);
+        when(authContextHolder.erEksternBruker()).thenReturn(true);
+
+        assertThrows(ForbiddenException.class, () -> authService.sjekkLesetilgangMedAktorId(aktorId));
+        assertThrows(ForbiddenException.class, () -> authService.sjekkSkrivetilgangMedAktorId(aktorId));
+        verifyNoInteractions(poaoTilgangClient);
+    }
+
+    @Test
     void internProssessHarIkkeRolle_sjekkTilgang() {
         setupAuthService();
         AktorId aktorId = AktorId.of("123");

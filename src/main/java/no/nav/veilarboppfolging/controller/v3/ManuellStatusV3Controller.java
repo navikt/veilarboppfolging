@@ -1,5 +1,6 @@
 package no.nav.veilarboppfolging.controller.v3;
 
+import no.nav.veilarboppfolging.ForbiddenException;
 import no.nav.veilarboppfolging.client.digdir_krr.KRRData;
 import no.nav.veilarboppfolging.controller.v2.response.ManuellStatusV2Response;
 import no.nav.veilarboppfolging.controller.v2.response.ManuellV2Response;
@@ -40,7 +41,9 @@ public class ManuellStatusV3Controller {
 	public ManuellStatusV2Response hentManuellStatus(@RequestBody ManuellStatusRequest manuellStatusRequest) {
 		if (authService.erEksternBruker()) {
 			authService.sjekkAtApplikasjonErIAllowList(ALLOWLIST);
-			authService.harEksternBrukerTilgang(manuellStatusRequest.fnr());
+			if (!authService.harEksternBrukerTilgang(manuellStatusRequest.fnr())) {
+				throw new ForbiddenException("Ekstern bruker har ikke tilgang på andre brukere enn seg selv");
+			}
 		} else if (authService.erSystemBrukerFraAzureAd()) {
 			authService.sjekkAtApplikasjonErIAllowList(ALLOWLIST);
 		} else  {

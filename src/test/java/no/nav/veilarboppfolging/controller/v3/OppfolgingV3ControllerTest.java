@@ -50,6 +50,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -397,10 +398,23 @@ class OppfolgingV3ControllerTest {
                 .thenReturn(new KontaktBrukerDto(LocalDate.of(2026, 4, 16)));
         when(authService.erEksternBruker()).thenReturn(true);
         when(authService.hentInnloggetPersonIdent()).thenReturn("12345678900");
+        when(authService.harEksternBrukerTilgang(any(Fnr.class))).thenReturn(true);
         mockMvc.perform(post("/api/v3/oppfolging/bliKontaktet")
                         .contentType(MediaType.APPLICATION_JSON)
                 )
                 .andExpect(content().string("{\"frist\":\"2026-04-16\"}"))
                 .andExpect(status().is(200));
+    }
+
+    @Test
+    void bliKontaktet_skal_gi_403_naar_ekstern_bruker_mangler_tilgang() throws Exception {
+        when(authService.erEksternBruker()).thenReturn(true);
+        when(authService.hentInnloggetPersonIdent()).thenReturn("12345678900");
+        when(authService.harEksternBrukerTilgang(any(Fnr.class))).thenReturn(false);
+        mockMvc.perform(post("/api/v3/oppfolging/bliKontaktet")
+                        .contentType(MediaType.APPLICATION_JSON)
+                )
+                .andExpect(status().is(403));
+        verifyNoInteractions(kontaktBrukerService);
     }
 }

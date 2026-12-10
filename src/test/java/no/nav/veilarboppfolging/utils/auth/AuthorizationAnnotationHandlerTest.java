@@ -107,6 +107,15 @@ class AuthorizationAnnotationHandlerTest {
     }
 
     
+    @Test
+    void external_user_can_not_query_underOppfolging_using_aktorid() throws NoSuchMethodException {
+        setUpExternalUserAuthOk();
+        Method method = OppfolgingV2Controller.class.getMethod("underOppfolging", AktorId.class);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setParameter("aktorId", TEST_AKTOR_ID_3.get());
+        assertThrows(ForbiddenException.class, () -> annotationHandler.doAuthorizationCheckIfTagged(method, request));
+    }
+
     /*@Test
     void external_user_can_not_query_using_aktorid() throws NoSuchMethodException {
         setUpExternalUserAuthOk();

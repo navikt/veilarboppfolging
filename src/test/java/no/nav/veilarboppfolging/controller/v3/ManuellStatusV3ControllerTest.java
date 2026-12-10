@@ -18,6 +18,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = ManuellStatusV3Controller.class)
 public class ManuellStatusV3ControllerTest {
@@ -52,6 +53,19 @@ public class ManuellStatusV3ControllerTest {
         mockMvc.perform(post("/api/v3/manuell/hent-status")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(JsonUtils.toJson(manuellStatusRequest))).andExpect(content().json(expJson));
+    }
+
+    @Test
+    public void manuell_hent_status_skal_gi_403_naar_ekstern_bruker_spor_paa_annen_bruker() throws Exception {
+        when(authService.erEksternBruker()).thenReturn(true);
+        when(authService.harEksternBrukerTilgang(TEST_FNR)).thenReturn(false);
+
+        mockMvc.perform(post("/api/v3/manuell/hent-status")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(JsonUtils.toJson(manuellStatusRequest)))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(manuellStatusService);
     }
 
     @Test
