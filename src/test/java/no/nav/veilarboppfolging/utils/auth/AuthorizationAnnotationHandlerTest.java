@@ -2,7 +2,6 @@ package no.nav.veilarboppfolging.utils.auth;
 
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.PlainJWT;
-
 import no.nav.common.audit_log.log.AuditLogger;
 import no.nav.common.auth.context.AuthContext;
 import no.nav.common.auth.context.AuthContextHolder;
@@ -17,14 +16,11 @@ import no.nav.poao_tilgang.client.api.ApiResult;
 import no.nav.veilarboppfolging.ForbiddenException;
 import no.nav.veilarboppfolging.controller.v2.OppfolgingV2Controller;
 import no.nav.veilarboppfolging.service.AuthService;
-import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.lang.reflect.Method;
 import java.util.Collections;
@@ -58,7 +54,7 @@ class AuthorizationAnnotationHandlerTest {
     @Test
     void should_allow_system_user_if_in_allowlist() throws NoSuchMethodException {
         setupSystemUserAuthOk();
-        Method method = OppfolgingV2Controller.class.getMethod("hentGjeldendePeriode", Fnr.class);
+        Method method = OppfolgingV2Controller.class.getMethod("underOppfolging", Fnr.class);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setParameter("fnr", TEST_FNR_2.get());
         assertDoesNotThrow(() -> annotationHandler.doAuthorizationCheckIfTagged(method, request));
@@ -68,7 +64,7 @@ class AuthorizationAnnotationHandlerTest {
     @Test
     void should_not_allow_system_user_if_not_in_allowlist() throws NoSuchMethodException {
         setupSystemUserNotInAllowList();
-        Method method = OppfolgingV2Controller.class.getMethod("hentGjeldendePeriode", Fnr.class);
+        Method method = OppfolgingV2Controller.class.getMethod("underOppfolging", Fnr.class);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setParameter("fnr", TEST_FNR_2.get());
         assertThrows(ForbiddenException.class, () -> annotationHandler.doAuthorizationCheckIfTagged(method, request));
@@ -78,7 +74,7 @@ class AuthorizationAnnotationHandlerTest {
     @Test
     void should_allow_external_user_if_access_self() throws NoSuchMethodException {
         setUpExternalUserAuthOk();
-        Method method = OppfolgingV2Controller.class.getMethod("hentGjeldendePeriode", Fnr.class);
+        Method method = OppfolgingV2Controller.class.getMethod("underOppfolging", Fnr.class);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setParameter("fnr", TEST_FNR_2.get());
         assertDoesNotThrow(() -> annotationHandler.doAuthorizationCheckIfTagged(method, request));
@@ -88,7 +84,7 @@ class AuthorizationAnnotationHandlerTest {
     @Test
     void should_not_allow_external_user_if_access_other() throws NoSuchMethodException {
         setUpExternalUserAuthOk();
-        Method method = OppfolgingV2Controller.class.getMethod("hentGjeldendePeriode", Fnr.class);
+        Method method = OppfolgingV2Controller.class.getMethod("underOppfolging", Fnr.class);
         MockHttpServletRequest request = new MockHttpServletRequest();
         String otherFnr = "11120231920";
         request.setParameter("fnr", otherFnr);
@@ -100,7 +96,7 @@ class AuthorizationAnnotationHandlerTest {
     void should_allow_internal_user_if_access_ok() throws NoSuchMethodException {
         setupInternalUserAuthOk();
 
-        Method method = OppfolgingV2Controller.class.getMethod("hentGjeldendePeriode", Fnr.class);
+        Method method = OppfolgingV2Controller.class.getMethod("underOppfolging", Fnr.class);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setParameter("fnr", TEST_FNR_2.get());
         assertDoesNotThrow(() -> annotationHandler.doAuthorizationCheckIfTagged(method, request));
@@ -116,26 +112,16 @@ class AuthorizationAnnotationHandlerTest {
         assertThrows(ForbiddenException.class, () -> annotationHandler.doAuthorizationCheckIfTagged(method, request));
     }
 
-    /*@Test
-    void external_user_can_not_query_using_aktorid() throws NoSuchMethodException {
-        setUpExternalUserAuthOk();
-        Method method = OppfolgingV2Controller.class.getMethod("hentOppfolgingsperioder", AktorId.class);
-        MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setParameter("aktorId", TEST_AKTOR_ID_3.get());
-        assertThrows(ForbiddenException.class, () -> annotationHandler.doAuthorizationCheckIfTagged(method, request));
-    }*/
-
-    
-   /* @Test
-    void internal_user_can_query_using_aktorid() throws NoSuchMethodException {
+    @Test
+    void internal_user_can_query_underOppfolging_using_aktorid() throws NoSuchMethodException {
         setupInternalUserAuthOk();
         when(aktorOppslagClient.hentFnr(TEST_AKTOR_ID_3)).thenReturn(TEST_FNR_2);
 
-        Method method = OppfolgingV2Controller.class.getMethod("hentOppfolgingsperioder", AktorId.class);
+        Method method = OppfolgingV2Controller.class.getMethod("underOppfolging", AktorId.class);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setParameter("aktorId", TEST_AKTOR_ID_3.get());
         assertDoesNotThrow(() -> annotationHandler.doAuthorizationCheckIfTagged(method, request));
-    }*/
+    }
 
     private void setupServices() {
         AuthService authService = new AuthService(authContextHolder, aktorOppslagClient, null, null, null, auditLogger, poaoTilgangClient);

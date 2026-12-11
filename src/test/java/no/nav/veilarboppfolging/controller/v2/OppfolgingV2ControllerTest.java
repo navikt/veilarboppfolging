@@ -2,7 +2,6 @@ package no.nav.veilarboppfolging.controller.v2;
 
 import no.nav.common.types.identer.Fnr;
 import no.nav.veilarboppfolging.kandidatForUtmelding.KandidatForUtmeldingService;
-import no.nav.veilarboppfolging.repository.entity.OppfolgingsperiodeEntity;
 import no.nav.veilarboppfolging.service.AuthService;
 import no.nav.veilarboppfolging.service.AvsluttOppfolgingService;
 import no.nav.veilarboppfolging.service.OppfolgingService;
@@ -15,16 +14,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import wiremock.org.eclipse.jetty.http.HttpStatus;
 
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = OppfolgingV2Controller.class)
@@ -47,33 +38,6 @@ class OppfolgingV2ControllerTest {
 
     @MockitoBean
     private KandidatForUtmeldingService kandidatForUtmeldingService;
-
-    @Test
-    void hentGjeldendeOppfolginsperiode_should_return_gjeldende() throws Exception {
-        when(authorizationInterceptor.preHandle(any(), any(), any())).thenReturn(true);
-        ZonedDateTime startDato = ZonedDateTime.of(2021, 8, 27, 13, 44, 26, 356299000, ZoneId.of("Europe/Paris"));
-        UUID uuid = UUID.fromString("e3e7f94b-d08d-464b-bdf5-e219207e915f");
-        OppfolgingsperiodeEntity gjeldendePeriode = new OppfolgingsperiodeEntity(
-                uuid, "aktorId",  "avsluttetAv", startDato, null, null, List.of(), null, null, null, null
-        );
-
-        Fnr fnr = Fnr.of("1234");
-        when(oppfolgingService.hentGjeldendeOppfolgingsperiode(fnr)).thenReturn(Optional.of(gjeldendePeriode));
-
-        String expectedJson = "{\"uuid\":\"e3e7f94b-d08d-464b-bdf5-e219207e915f\",\"startDato\":\"2021-08-27T13:44:26.356299+02:00\",\"sluttDato\":null}";
-
-        mockMvc.perform(get("/api/v2/oppfolging/periode/gjeldende").queryParam("fnr", fnr.get()))
-                .andExpect(content().json(expectedJson));
-    }
-
-    @Test
-    void hentGJeldendeOppfolgingsPeriode_should_return_204_on_empty_result() throws Exception {
-        when(authorizationInterceptor.preHandle(any(), any(), any())).thenReturn(true);
-        Fnr fnr = Fnr.of("1234");
-        when(oppfolgingService.hentGjeldendeOppfolgingsperiode(fnr)).thenReturn(Optional.empty());
-        mockMvc.perform(get("/api/v2/oppfolging/periode/gjeldende").queryParam("fnr", fnr.get()))
-                .andExpect(status().is(HttpStatus.NO_CONTENT_204));
-    }
 
     @Test
     void hentUnderOppfolgingMedFnr() throws Exception{

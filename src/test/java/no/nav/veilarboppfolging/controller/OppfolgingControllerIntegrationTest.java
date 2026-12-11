@@ -22,7 +22,6 @@ import no.nav.veilarboppfolging.client.veilarbarena.VeilarbArenaOppfolgingsBruke
 import no.nav.veilarboppfolging.client.veilarbarena.VeilarbArenaOppfolgingsStatus;
 import no.nav.veilarboppfolging.client.veilarbarena.VeilarbarenaClient;
 import no.nav.veilarboppfolging.controller.response.OppfolgingPeriodeDTO;
-import no.nav.veilarboppfolging.controller.response.OppfolgingPeriodeMinimalDTO;
 import no.nav.veilarboppfolging.controller.v2.OppfolgingV2Controller;
 import no.nav.veilarboppfolging.controller.v2.request.AvsluttOppfolgingV2Request;
 import no.nav.veilarboppfolging.controller.v3.request.OppfolgingRequest;
@@ -120,7 +119,7 @@ class OppfolgingControllerIntegrationTest extends IntegrationTest {
     @Test
     void ikkeAvsluttOppfolgingHvisIservOgDeltakerIUngdomsprogrammet() {
         mockAuthOk();
-        var startPeriode = startOppfolging();
+        startOppfolging();
         ApiResult<Decision> permit = ApiResult.Companion.success(Decision.Permit.INSTANCE);
         // Tester ikke tilgang
         doReturn(permit).when(poaoTilgangClient).evaluatePolicy(any());
@@ -132,14 +131,14 @@ class OppfolgingControllerIntegrationTest extends IntegrationTest {
         var dto = new AvsluttOppfolgingV2Request(new NavIdent("Z151515"), "Begrunnelse", FNR);
         var avslutningStatus = oppfolgingV2Controller.avsluttOppfolging(dto);
         assertEquals(avslutningStatus.getStatusCode(), HttpStatusCode.valueOf(204));
-        OppfolgingPeriodeMinimalDTO periode = oppfolgingV2Controller.hentOppfolgingsPeriode(startPeriode.get(0).getUuid().toString());
-        assertNull(periode.getSluttDato());
+        List<OppfolgingPeriodeDTO> perioder = oppfolgingV3Controller.hentOppfolgingsperioder(new OppfolgingRequest(FNR));
+        assertNull(perioder.get(0).getSluttDato());
     }
 
     @Test
     void ikkeAvsluttOppfolgingHvisErArbeidssoeker() {
         mockAuthOk();
-        var startPeriode = startOppfolging();
+        startOppfolging();
         ApiResult<Decision> permit = ApiResult.Companion.success(Decision.Permit.INSTANCE);
         doReturn(permit).when(poaoTilgangClient).evaluatePolicy(any());
         when(veilarbarenaClient.hentOppfolgingsbruker(FNR)).thenReturn(new ArenaOppfolginsBrukerOppslagResult.Success(lagArenaBruker("ISERV")));
@@ -151,14 +150,14 @@ class OppfolgingControllerIntegrationTest extends IntegrationTest {
         var avslutningStatus = oppfolgingV2Controller.avsluttOppfolging(dto);
 
         assertEquals(avslutningStatus.getStatusCode(), HttpStatusCode.valueOf(204));
-        OppfolgingPeriodeMinimalDTO periode = oppfolgingV2Controller.hentOppfolgingsPeriode(startPeriode.get(0).getUuid().toString());
-        assertNull(periode.getSluttDato());
+        List<OppfolgingPeriodeDTO> perioder = oppfolgingV3Controller.hentOppfolgingsperioder(new OppfolgingRequest(FNR));
+        assertNull(perioder.get(0).getSluttDato());
     }
 
     @Test
     void ikkeAvsluttOppfolgingHvisHarAap() {
         mockAuthOk();
-        var startPeriode = startOppfolging();
+        startOppfolging();
         ApiResult<Decision> permit = ApiResult.Companion.success(Decision.Permit.INSTANCE);
         doReturn(permit).when(poaoTilgangClient).evaluatePolicy(any());
         when(veilarbarenaClient.hentOppfolgingsbruker(FNR)).thenReturn(new ArenaOppfolginsBrukerOppslagResult.Success(lagArenaBruker("ISERV")));
@@ -170,8 +169,8 @@ class OppfolgingControllerIntegrationTest extends IntegrationTest {
         var avslutningStatus = oppfolgingV2Controller.avsluttOppfolging(dto);
 
         assertEquals(avslutningStatus.getStatusCode(), HttpStatusCode.valueOf(204));
-        OppfolgingPeriodeMinimalDTO periode = oppfolgingV2Controller.hentOppfolgingsPeriode(startPeriode.get(0).getUuid().toString());
-        assertNull(periode.getSluttDato());
+        List<OppfolgingPeriodeDTO> perioder = oppfolgingV3Controller.hentOppfolgingsperioder(new OppfolgingRequest(FNR));
+        assertNull(perioder.get(0).getSluttDato());
     }
 
     private VeilarbArenaOppfolgingsBruker lagArenaBruker(String formidlingsgruppekode) {
