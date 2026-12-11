@@ -20,4 +20,5 @@ public class AllowListApplicationName {
     public static final String TILTAKSPENGER_SAKSBEHANDLING_API = "tiltakspenger-saksbehandling-api";
     public static final String DOLLY = "testnav-dolly-proxy";
     public static final String DOLLY_PROXY_TRYGDEETATEN = "testnav-dolly-proxy-trygdeetaten";
+    public static final String AKTIVITET_ARENA_ACL = "aktivitet-arena-acl";
 }
