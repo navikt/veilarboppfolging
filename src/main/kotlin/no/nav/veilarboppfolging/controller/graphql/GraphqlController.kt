@@ -19,12 +19,10 @@ import no.nav.common.types.identer.Fnr
 import no.nav.poao_tilgang.client.Decision
 import no.nav.poao_tilgang.client.PoaoTilgangClient
 import no.nav.poao_tilgang.client.TilgangType
-import no.nav.pto_schema.enums.arena.Formidlingsgruppe
 import no.nav.veilarboppfolging.client.pdl.PdlFolkeregisterStatusClient
 import no.nav.veilarboppfolging.client.isoppfolgingstilfelle.IsOppfolgingstilfelleClient
 import no.nav.veilarboppfolging.client.isoppfolgingstilfelle.OppfolgingstilfelleStatus
 import no.nav.veilarboppfolging.controller.PoaoTilgangError
-import no.nav.veilarboppfolging.controller.graphql.brukerStatus.BrukerStatusArenaDto
 import no.nav.veilarboppfolging.controller.graphql.brukerStatus.BrukerStatusDto
 import no.nav.veilarboppfolging.controller.graphql.brukerStatus.BrukerStatusKrrDto
 import no.nav.veilarboppfolging.controller.graphql.brukerStatus.BrukerStatusManuellDto
@@ -42,7 +40,6 @@ import no.nav.veilarboppfolging.controller.graphql.oppfolging.Oppfolgingsperiode
 import no.nav.veilarboppfolging.controller.graphql.oppfolging.OppfolgingsperiodeDto
 import no.nav.veilarboppfolging.controller.graphql.oppfolging.OppfolgingsperiodeStartetDto
 import no.nav.veilarboppfolging.controller.graphql.veilederTilgang.VeilederTilgangDto
-import no.nav.veilarboppfolging.controller.admin.v1.POAO_ADMIN
 import no.nav.veilarboppfolging.ident.toCommonIdent
 import no.nav.veilarboppfolging.kandidatForUtmelding.KandidatForUtmeldingService
 import no.nav.veilarboppfolging.kandidatForUtmelding.dto.ForlengelseDto
@@ -52,7 +49,6 @@ import no.nav.veilarboppfolging.kandidatForUtmelding.dto.UtmeldingskandidatDto
 import no.nav.veilarboppfolging.kandidatForUtmelding.dto.toDto
 import no.nav.veilarboppfolging.kandidatForUtmelding.dto.toKandidatForUtmeldingHendelseDto
 import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.InaktivertIArena
-import no.nav.veilarboppfolging.oppfolgingsbruker.arena.ArenaOppfolgingService
 import no.nav.veilarboppfolging.oppfolgingsbruker.inngang.ErBrukerUnderOppfolging
 import no.nav.veilarboppfolging.oppfolgingsbruker.inngang.KanStarteOppfolgingDto
 import no.nav.veilarboppfolging.oppfolgingsbruker.inngang.KanStarteOppfolgingEksterneDto
@@ -98,7 +94,6 @@ class GraphqlController(
     private val poaoTilgangClient: PoaoTilgangClient,
     private val oppfolgingsService: OppfolgingService,
     private val pdlFolkeregisterStatusClient: PdlFolkeregisterStatusClient,
-    private val arenaService: ArenaOppfolgingService,
     private val manuellService: ManuellStatusService,
     private val oppfolgingService: OppfolgingService,
     private val kvpRepository: KvpRepository,
@@ -119,12 +114,7 @@ class GraphqlController(
         val dataFetchResult = DataFetcherResult.newResult<KandidatForUtmeldingTagDto>()
         val tilgang = sjekkTilgang(fnr, EksterneHarIkkeTilgang)
         if (tilgang is HarIkkeTilgang) {
-            return dataFetchResult
-                .error(GraphQLError.newError()
-                    .message("Ikke tilgang til utmeldingskandidatTag: ${tilgang.message}")
-                    .path(environment.executionStepInfo.path)
-                    .build())
-                .build()
+            return tilgang.toDataFetcherErrorResult("utmeldingskandidatTag", environment)
         }
 
         val eksternBrukerId = fnrFraContext(fnr)
@@ -459,9 +449,9 @@ class GraphqlController(
     }
 
     @SchemaMapping(typeName = "BrukerStatusDto", field = "erKontorsperret")
-    fun erKontorsperret(brukerStatusDto: BrukerStatusDto, @LocalContextValue aktorId: AktorId): Boolean? {
+    fun erKontorsperret(brukerStatusDto: BrukerStatusDto, @LocalContextValue aktorId: AktorId): Boolean {
         return oppfolgingsStatusRepository.hentOppfolging(aktorId)
-            .map { it.gjeldendeKvpId != null && it.gjeldendeKvpId != 0L }.orElse(false)
+            .map { it.gjeldendeKvpId != null && it.gjeldendeKvpId != 0L }.orElse(false) ?: false
     }
 
     @SchemaMapping(typeName = "BrukerStatusDto", field = "kontorSperre")
@@ -481,7 +471,7 @@ class GraphqlController(
     }
 
     @SchemaMapping(typeName = "BrukerStatusDto", field = "krr")
-    fun reservertIKrr(brukerStatusDto: BrukerStatusDto, @LocalContextValue fnr: Fnr): BrukerStatusKrrDto? {
+    fun reservertIKrr(brukerStatusDto: BrukerStatusDto, @LocalContextValue fnr: Fnr): BrukerStatusKrrDto {
         val result = manuellService.hentDigdirKontaktinfo(fnr)
         return BrukerStatusKrrDto(
             kanVarsles = result.kanVarsles,
@@ -490,41 +480,25 @@ class GraphqlController(
         )
     }
 
-    @SchemaMapping(typeName = "BrukerStatusDto", field = "arena")
-    fun arena(brukerStatusDto: BrukerStatusDto, @LocalContextValue aktorId: AktorId): BrukerStatusArenaDto? {
-        return oppfolgingsStatusRepository.hentOppfolging(aktorId)
-            .flatMap { it.localArenaOppfolging }
-            .map {
-                BrukerStatusArenaDto(
-                    inaktivIArena = it.formidlingsgruppe == Formidlingsgruppe.ISERV,
-                    kanReaktiveres = null,
-                    inaktiveringsdato = it.iservFraDato?.toString(),
-                    kvalifiseringsgruppe = it.kvalifiseringsgruppe.toString(),
-                    formidlingsgruppe = it.formidlingsgruppe.toString(),
-                )
-            }.getOrNull()
-    }
-
-    @SchemaMapping(typeName = "BrukerStatusArenaDto", field = "kanReaktiveres")
-    fun kanReaktiveres(brukerStatusArenaDto: BrukerStatusArenaDto, @LocalContextValue fnr: Fnr): Boolean? {
-        return arenaService.hentArenaOppfolgingsStatus(fnr)
-            .map { it.kanEnkeltReaktiveres }.orElse(null)
-    }
-
     @SchemaMapping(typeName = "BrukerStatusDto", field = "harAktiveTiltaksdeltakelser")
-    fun harAktiveTiltaksdeltakelser(brukerStatusDto: BrukerStatusDto, @LocalContextValue aktorId: AktorId): Boolean? {
+    fun harAktiveTiltaksdeltakelser(brukerStatusDto: BrukerStatusDto, @LocalContextValue aktorId: AktorId): Boolean {
         val fnr = aktorOppslagClient.hentFnr(aktorId)
         return oppfolgingService.harAktiveTiltaksdeltakelser(fnr)
     }
 
     @SchemaMapping(typeName = "BrukerStatusDto", field = "sykmeldtStatus")
-    fun sykmeldtStatus(brukerStatusDto: BrukerStatusDto, @LocalContextValue fnr: Fnr): OppfolgingstilfelleStatus? {
+    fun sykmeldtStatus(
+        brukerStatusDto: BrukerStatusDto,
+        @LocalContextValue fnr: Fnr,
+        environment: DataFetchingEnvironment
+    ): DataFetcherResult<OppfolgingstilfelleStatus> {
+        val dataFetchResult = DataFetcherResult.newResult<OppfolgingstilfelleStatus>()
         val tilgang = sjekkTilgang(fnr.get(), EksterneHarIkkeTilgang)
         if (tilgang is HarIkkeTilgang) {
-            return null
+            return tilgang.toDataFetcherErrorResult("sykmeldtStatus", environment)
         }
 
-        return isOppfolgingstilfelleClient.hentStatus(fnr)
+        return dataFetchResult.data(isOppfolgingstilfelleClient.hentStatus(fnr)).build()
     }
 
     private fun hentDefaultEnhetFraNorg(fnr: Fnr): Pair<EnhetId, KildeDto>? {
@@ -709,3 +683,15 @@ object EksterneHarIkkeTilgang: Tilgang()
 sealed class TilgangsSjekkResultat
 class HarTilgang(val eksternBrukerId: EksternBrukerId): TilgangsSjekkResultat()
 class HarIkkeTilgang(val message: String): TilgangsSjekkResultat()
+
+/** Returnerer et resultat uten data, med tilgangsfeil for det avviste feltet. */
+private fun <T> HarIkkeTilgang.toDataFetcherErrorResult(
+    fieldName: String,
+    environment: DataFetchingEnvironment
+): DataFetcherResult<T> =
+    DataFetcherResult.newResult<T>()
+        .error(GraphQLError.newError()
+            .message("Ikke tilgang til $fieldName: $message")
+            .path(environment.executionStepInfo.path)
+            .build())
+        .build()

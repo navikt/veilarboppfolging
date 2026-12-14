@@ -15,13 +15,6 @@ query hentBrukerStatus($fnr: String!) {
             kanVarsles
             reservertIKrr
         }
-        arena {
-            inaktivIArena
-            kanReaktiveres
-            inaktiveringsdato
-            kvalifiseringsgruppe
-            formidlingsgruppe
-        }
         veilederTilordning {
             veilederIdent
         }
