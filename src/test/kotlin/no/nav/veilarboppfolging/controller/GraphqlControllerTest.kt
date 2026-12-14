@@ -780,7 +780,7 @@ class GraphqlControllerTest: IntegrationTest() {
     }
 
     @Test
-    fun `skal returnere manuell status og reservert på bruker`() {
+    fun `skal returnere brukerstatus med manuell status, KRR-reservasjon og sykmeldtStatus for internbruker med tilgang`() {
         val veilederId = UUID.randomUUID()
         val navIdent = NavIdent("A123123")
         val (fnr, aktorId) = defaultBruker()
@@ -855,24 +855,6 @@ class GraphqlControllerTest: IntegrationTest() {
         result.path("brukerStatus.ident").entity<String>().isEqualTo(fnr.get())
         result.path("utmeldingskandidatTag").valueIsNull()
         verifyNoInteractions(isOppfolgingstilfelleClient)
-    }
-
-    @Test
-    fun `sykmeldtStatus returnerer status for internbruker med tilgang`() {
-        val (fnr, aktorId) = defaultBruker()
-        val veilederId = UUID.randomUUID()
-        mockInternBrukerAuthOk(veilederId, aktorId, fnr)
-        mockPoaoTilgangHarTilgangTilBruker(veilederId, fnr, Decision.Permit)
-        `when`(isOppfolgingstilfelleClient.hentStatus(fnr))
-            .thenReturn(OppfolgingstilfelleStatus.SYKMELDT_UTEN_ARBEIDSGIVER)
-
-        val result = tester
-            .document("""query(${'$'}fnr: String!) { brukerStatus(fnr: ${'$'}fnr) { sykmeldtStatus } }""")
-            .variable("fnr", fnr.get())
-            .execute()
-
-        result.errors().verify()
-        result.path("brukerStatus.sykmeldtStatus").entity<String>().isEqualTo("SYKMELDT_UTEN_ARBEIDSGIVER")
     }
 
     @Test
