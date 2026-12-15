@@ -26,7 +26,7 @@ class UforetrygdClient(
 
     private val mediaTypeJson = "application/json".toMediaType()
 
-    fun erDeltakerIUngdomsprogrammet(personident: Fnr): Boolean {
+    fun harUforetrygd(personident: Fnr): Boolean {
         val request = Request.Builder()
             .url("$baseUrl/api/uforetrygd/ekstern/modia/vedtak")
             .addHeader("Authorization", "Bearer ${tokenProvider.get()}")

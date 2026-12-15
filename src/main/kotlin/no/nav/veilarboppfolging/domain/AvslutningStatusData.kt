@@ -14,5 +14,6 @@ data class AvslutningStatusData(
     val erArbeidssoeker: Boolean,
     val harAap: Boolean,
     val erSykmeldtUtenArbeidsgiver: Boolean,
+    val harUforetrygd: Boolean,
     val begrunnelse: List<KanIkkeAvslutteBegrunnelse>
 )

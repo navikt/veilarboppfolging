@@ -62,7 +62,8 @@ public class DtoMappers {
                 avslutningStatusData.getErDeltakerIUngdomsprogrammet(),
                 avslutningStatusData.getErArbeidssoeker(),
                 avslutningStatusData.getHarAap(),
-                avslutningStatusData.getErSykmeldtUtenArbeidsgiver()
+                avslutningStatusData.getErSykmeldtUtenArbeidsgiver(),
+                avslutningStatusData.getHarUforetrygd()
         );
     }
 

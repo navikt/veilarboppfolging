@@ -1,8 +1,6 @@
 package no.nav.veilarboppfolging.controller
 
-import com.nimbusds.jwt.JWTClaimsSet
 import java.time.LocalDate
-import java.util.Optional
 import java.util.UUID
 import kotlin.test.assertEquals
 import no.nav.common.types.identer.AktorId
@@ -13,9 +11,9 @@ import no.nav.poao_tilgang.client.Decision
 import no.nav.poao_tilgang.client.TilgangType
 import no.nav.pto_schema.enums.arena.Formidlingsgruppe
 import no.nav.veilarboppfolging.IntegrationTest
+import no.nav.veilarboppfolging.client.isoppfolgingstilfelle.OppfolgingstilfelleStatus
 import no.nav.veilarboppfolging.client.pdl.ForenkletFolkeregisterStatus
 import no.nav.veilarboppfolging.client.pdl.FregStatusOgStatsborgerskap
-import no.nav.veilarboppfolging.client.isoppfolgingstilfelle.OppfolgingstilfelleStatus
 import no.nav.veilarboppfolging.controller.graphql.AdGruppeNavn
 import no.nav.veilarboppfolging.controller.graphql.toISOString
 import no.nav.veilarboppfolging.ident.randomAktorId

@@ -25,6 +25,7 @@ import no.nav.veilarboppfolging.arbeidssokerperiode.AktivArbeidssokerperiodeRepo
 import no.nav.veilarboppfolging.client.aap.AapClient;
 import no.nav.veilarboppfolging.client.digdir_krr.KRRData;
 import no.nav.veilarboppfolging.client.tiltakshistorikk.TiltakshistorikkClient;
+import no.nav.veilarboppfolging.client.uforetrygd.UforetrygdClient;
 import no.nav.veilarboppfolging.client.ungdomsprogram.UngdomsprogramClient;
 import no.nav.veilarboppfolging.client.veilarbarena.ArenaOppfolgingTilstand;
 import no.nav.veilarboppfolging.client.veilarbarena.VeilarbArenaOppfolgingsStatus;
@@ -93,6 +94,8 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
     private AapClient aapClient = mock(AapClient.class);
     @Mock
     private AktorOppslagClient aktorOppslagClient;
+    @Mock
+    private UforetrygdClient uforetrygdClient;
     private OppfolgingsStatusRepository oppfolgingsStatusRepository;
     private OppfolgingsPeriodeRepository oppfolgingsPeriodeRepository;
     private OppfolgingService oppfolgingService;
@@ -134,7 +137,8 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
                 fjernKandidatForUtmeldingService,
                 aktorOppslagClient,
                 aktivArbeidssokerperiodeRepository,
-                sisteSykmeldingstatusRepository
+                sisteSykmeldingstatusRepository,
+                uforetrygdClient
         );
         oppfolgingService = new OppfolgingService(
                 kvpService,
@@ -175,6 +179,7 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
         when(arbeidsoppfolgingsKontorService.hentOppfolgingsEnhetId(fnr)).thenReturn(EnhetId.of(ENHET));
         when(manuellStatusService.hentDigdirKontaktinfo(fnr)).thenReturn(new KRRData(false, fnr.get(), false, false));
         when(tiltakshistorikkClient.harAktiveTiltaksdeltakelser(List.of(fnr))).thenReturn(false);
+        when(uforetrygdClient.harUforetrygd(fnr)).thenReturn(false);
     }
 
     @Test

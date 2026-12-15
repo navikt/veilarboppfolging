@@ -33,6 +33,7 @@ import java.time.ZonedDateTime
 import java.util.*
 import kotlin.jvm.optionals.getOrNull
 import no.nav.veilarboppfolging.arbeidssokerperiode.AktivArbeidssokerperiodeRepository
+import no.nav.veilarboppfolging.client.uforetrygd.UforetrygdClient
 import no.nav.veilarboppfolging.sykmeldingstatus.SisteSykmeldingstatusRepository
 
 @Service
@@ -53,6 +54,7 @@ class AvsluttOppfolgingService(
     val aktorOppslagClient: AktorOppslagClient,
     val aktivArbeidssokerperiodeRepository: AktivArbeidssokerperiodeRepository,
     val sisteSykmeldingstatusRepository: SisteSykmeldingstatusRepository,
+    val uforetrygdClient: UforetrygdClient,
 ) {
 
     val log = LoggerFactory.getLogger(this::class.java)
@@ -140,6 +142,7 @@ class AvsluttOppfolgingService(
             erArbeidssoeker = kanAvsluttes.kanAvsluttesInput.erArbeidssoeker,
             harAap = kanAvsluttes.kanAvsluttesInput.harAap,
             erSykmeldtUtenArbeidsgiver = kanAvsluttes.kanAvsluttesInput.erSykmeldtUtenArbeidsgiver,
+            harUforetrygd = kanAvsluttes.kanAvsluttesInput.harUforetrygd,
             begrunnelse = if (kanAvsluttes is KunneIkkeAvsluttes) kanAvsluttes.begrunnelse else emptyList()
         )
     }
@@ -209,6 +212,7 @@ class AvsluttOppfolgingService(
         val erDeltakerIUngdomsprogrammet = erDeltakerIUngdomsprogrammet(fnr)
         val erArbeidssoeker = erArbeidssoeker(avregistrering.aktorId)
         val harAap = harAap(fnr)
+        val harUforetrygd = harUforetrygd(fnr)
         val underKvp = kvpService.erUnderKvp(avregistrering.aktorId)
         val oppfolgingsperiodeId = if (oppfolging?.underOppfolging == true) {
             oppfolgingsPeriodeRepository.hentGjeldendeOppfolgingsperiode(avregistrering.aktorId)?.getOrNull()?.uuid
@@ -232,6 +236,7 @@ class AvsluttOppfolgingService(
                 underKvp = underKvp,
                 erSykmeldtUtenArbeidsgiver = erSykmeldtUtenArbeidsgiver,
                 erOppfolgingForlenget = erOppfolgingForlenget,
+                harUforetrygd = harUforetrygd,
             )
         )
     }
@@ -322,4 +327,5 @@ class AvsluttOppfolgingService(
     fun erDeltakerIUngdomsprogrammet(fnr: Fnr) = ungdomsprogramClient.erDeltakerIUngdomsprogrammet(fnr)
     fun erArbeidssoeker(aktorId: AktorId) = aktivArbeidssokerperiodeRepository.erArbeidssoker(aktorId)
     fun harAap(fnr: Fnr) = aapClient.harAap(fnr.get())
+    fun harUforetrygd(fnr: Fnr) = uforetrygdClient.harUforetrygd(fnr)
 }
