@@ -28,5 +28,7 @@ public record EnvironmentProperties(
     String aapScope,
     String aoKontorScope,
     String isOppfolgingstilfelleUrl,
-    String isOppfolgingstilfelleScope
+    String isOppfolgingstilfelleScope,
+	String uforetrygdUrl,
+	String uforetrygdScope
 ) {}
