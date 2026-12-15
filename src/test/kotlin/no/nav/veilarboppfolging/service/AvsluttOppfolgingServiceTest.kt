@@ -1,5 +1,6 @@
 package no.nav.veilarboppfolging.service
 
+import java.time.LocalDate
 import no.nav.common.client.aktoroppslag.AktorOppslagClient
 import no.nav.common.client.aktoroppslag.BrukerIdenter
 import no.nav.common.types.identer.NavIdent
@@ -13,7 +14,6 @@ import no.nav.veilarboppfolging.oppfolgingsbruker.VeilederRegistrant
 import no.nav.veilarboppfolging.oppfolgingsbruker.arena.ArenaOppfolgingService
 import no.nav.veilarboppfolging.oppfolgingsbruker.arena.ArenaOppfolgingTilstandOppslagResult
 import no.nav.veilarboppfolging.oppfolgingsbruker.inngang.OppfolgingsRegistrering
-import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.ArenaIservKanIkkeReaktiveres
 import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.KunneAvsluttes
 import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.KunneIkkeAvsluttes
 import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.ManuellAvregistrering
@@ -35,7 +35,15 @@ import org.mockito.kotlin.verify
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.ZonedDateTime
 import java.util.*
+import kotlin.test.assertTrue
+import no.nav.pto_schema.enums.arena.Formidlingsgruppe
+import no.nav.pto_schema.enums.arena.Kvalifiseringsgruppe
 import no.nav.veilarboppfolging.arbeidssokerperiode.AktivArbeidssokerperiodeRepository
+import no.nav.veilarboppfolging.client.uforetrygd.UforetrygdClient
+import no.nav.veilarboppfolging.client.veilarbarena.ArenaOppfolgingTilstand
+import no.nav.veilarboppfolging.oppfolgingsbruker.arena.LocalArenaOppfolging
+import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.KandidatUtmeldtEtter28Dager
+import no.nav.veilarboppfolging.sykmeldingstatus.SisteSykmeldingstatus
 import no.nav.veilarboppfolging.sykmeldingstatus.SisteSykmeldingstatusRepository
 
 class AvsluttOppfolgingServiceTest {
@@ -56,6 +64,7 @@ class AvsluttOppfolgingServiceTest {
     private val fjernKandidatForUtmeldingService: FjernKandidatForUtmeldingService = Mockito.mock(FjernKandidatForUtmeldingService::class.java)
     private val aktorOppslagClient: AktorOppslagClient = Mockito.mock(AktorOppslagClient::class.java)
     private val sisteSykmeldingstatusRepository: SisteSykmeldingstatusRepository = Mockito.mock(SisteSykmeldingstatusRepository::class.java)
+    private val uforetrygdClient: UforetrygdClient = Mockito.mock(UforetrygdClient::class.java)
 
     private fun <T> any(type: Class<T>): T = Mockito.any<T>(type)
 
@@ -71,13 +80,23 @@ class AvsluttOppfolgingServiceTest {
         aktorOppslagClient = aktorOppslagClient,
         aktivArbeidssokerperiodeRepository = aktivArbeidssokerperiodeRepository,
         sisteSykmeldingstatusRepository = sisteSykmeldingstatusRepository,
+        uforetrygdClient = uforetrygdClient,
     )
 
-    private fun arenaIservAvregistrering(): ArenaIservKanIkkeReaktiveres {
-        return ArenaIservKanIkkeReaktiveres(aktorId = TEST_AKTOR_ID)
+    private val oppfolgingsperiodeId = UUID.randomUUID()
+
+    private fun kandidatUtmeldtAvregistrering(): KandidatUtmeldtEtter28Dager {
+        return KandidatUtmeldtEtter28Dager(aktorId = TEST_AKTOR_ID)
     }
 
     private fun brukerErUnderOppfolgingLokalt() {
+        `when`(arenaOppfolgingService.hentArenaOppfolgingTilstand(TEST_FNR))
+            .thenReturn(ArenaOppfolgingTilstandOppslagResult.Success(ArenaOppfolgingTilstand.fraLocalArenaOppfolging(LocalArenaOppfolging(
+                hovedmaal = null,
+                kvalifiseringsgruppe = Kvalifiseringsgruppe.VURDU,
+                formidlingsgruppe = Formidlingsgruppe.IARBS,
+                iservFraDato = null,
+            ))))
         `when`(oppfolgingsStatusRepository.hentOppfolging(TEST_AKTOR_ID))
             .thenReturn(Optional.of(OppfolgingEntity(
                 null,
@@ -87,40 +106,29 @@ class AvsluttOppfolgingServiceTest {
                 null,
                 null,
                 null,
-                Optional.empty()
+                Optional.of(LocalArenaOppfolging(
+                    hovedmaal = null,
+                    kvalifiseringsgruppe = Kvalifiseringsgruppe.VURDU,
+                    formidlingsgruppe = Formidlingsgruppe.IARBS,
+                    iservFraDato = null,
+                )),
             )))
         `when`(oppfolgingsPeriodeRepository.hentGjeldendeOppfolgingsperiode(TEST_AKTOR_ID))
             .thenReturn(Optional.of(OppfolgingsperiodeEntity(
-                UUID.randomUUID(),
+                oppfolgingsperiodeId,
                 TEST_AKTOR_ID.get(),
                 null,
                 ZonedDateTime.now(),
                 null,
                 null,
                 emptyList(),
-            )
-
-            ))
+            )))
     }
 
     @BeforeEach
     fun beforeEach() {
         `when`(authService.getAktorIdOrThrow(TEST_FNR)).thenReturn(TEST_AKTOR_ID)
         `when`(authService.getFnrOrThrow(TEST_AKTOR_ID)).thenReturn(TEST_FNR)
-    }
-
-    @Test
-    fun `skal avslutte oppfolging pa bruker som er under oppfolging i veilarboppfolging men er ISERV i arena og ikke kan reaktiveres`() {
-        brukerErUnderOppfolgingLokalt()
-        mockBrukerIdenter()
-        `when`(kvpService.erUnderKvp(TEST_AKTOR_ID)).thenReturn(false)
-
-        val brukverV2 = arenaIservAvregistrering()
-
-        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(brukverV2)
-
-        verify(startOppfolgingService, never()).startOppfolgingHvisIkkeAlleredeStartet(any())
-        assertInstanceOf<KunneAvsluttes>(result)
     }
 
     @Test
@@ -132,11 +140,13 @@ class AvsluttOppfolgingServiceTest {
         `when`(ungdomsprogramClient.erDeltakerIUngdomsprogrammet(TEST_FNR)).thenReturn(false)
         `when`(aktivArbeidssokerperiodeRepository.erArbeidssoker(TEST_AKTOR_ID)).thenReturn(false)
         `when`(aapClient.harAap(TEST_FNR.get())).thenReturn(false)
+        `when`(sisteSykmeldingstatusRepository.hentSisteSykmeldingstatus(oppfolgingsperiodeId)).thenReturn(null)
+        `when`(uforetrygdClient.harUforetrygd(TEST_FNR)).thenReturn(false)
         `when`(fjernKandidatForUtmeldingService.erOppfolgingForlenget(any())).thenReturn(false)
 
-        val brukverV2 = arenaIservAvregistrering()
+        val avregistrering = kandidatUtmeldtAvregistrering()
 
-        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(brukverV2)
+        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(avregistrering)
 
         verify(startOppfolgingService, never()).startOppfolgingHvisIkkeAlleredeStartet(
             any(OppfolgingsRegistrering::class.java)
@@ -153,11 +163,13 @@ class AvsluttOppfolgingServiceTest {
         `when`(ungdomsprogramClient.erDeltakerIUngdomsprogrammet(TEST_FNR)).thenReturn(false)
         `when`(aktivArbeidssokerperiodeRepository.erArbeidssoker(TEST_AKTOR_ID)).thenReturn(false)
         `when`(aapClient.harAap(TEST_FNR.get())).thenReturn(false)
+        `when`(sisteSykmeldingstatusRepository.hentSisteSykmeldingstatus(oppfolgingsperiodeId)).thenReturn(null)
+        `when`(uforetrygdClient.harUforetrygd(TEST_FNR)).thenReturn(false)
         `when`(fjernKandidatForUtmeldingService.erOppfolgingForlenget(any())).thenReturn(false)
 
-        val brukverV2 = arenaIservAvregistrering()
+        val avregistrering = kandidatUtmeldtAvregistrering()
 
-        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(brukverV2)
+        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(avregistrering)
 
         verify(startOppfolgingService, never()).startOppfolgingHvisIkkeAlleredeStartet(any())
         assertInstanceOf<KunneIkkeAvsluttes>(result)
@@ -172,10 +184,12 @@ class AvsluttOppfolgingServiceTest {
         `when`(ungdomsprogramClient.erDeltakerIUngdomsprogrammet(TEST_FNR)).thenReturn(true)
         `when`(aktivArbeidssokerperiodeRepository.erArbeidssoker(TEST_AKTOR_ID)).thenReturn(false)
         `when`(aapClient.harAap(TEST_FNR.get())).thenReturn(false)
+        `when`(sisteSykmeldingstatusRepository.hentSisteSykmeldingstatus(oppfolgingsperiodeId)).thenReturn(null)
+        `when`(uforetrygdClient.harUforetrygd(TEST_FNR)).thenReturn(false)
         `when`(fjernKandidatForUtmeldingService.erOppfolgingForlenget(any())).thenReturn(false)
-        val brukverV2 = arenaIservAvregistrering()
+        val avregistrering = kandidatUtmeldtAvregistrering()
 
-        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(brukverV2)
+        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(avregistrering)
 
         assertInstanceOf<KunneIkkeAvsluttes>(result)
     }
@@ -188,11 +202,13 @@ class AvsluttOppfolgingServiceTest {
         `when`(tiltakshistorikkClient.harAktiveTiltaksdeltakelser(listOf(TEST_FNR))).thenReturn(false)
         `when`(ungdomsprogramClient.erDeltakerIUngdomsprogrammet(TEST_FNR)).thenReturn(false)
         `when`(aktivArbeidssokerperiodeRepository.erArbeidssoker(TEST_AKTOR_ID)).thenReturn(true)
+        `when`(sisteSykmeldingstatusRepository.hentSisteSykmeldingstatus(oppfolgingsperiodeId)).thenReturn(null)
+        `when`(uforetrygdClient.harUforetrygd(TEST_FNR)).thenReturn(false)
         `when`(fjernKandidatForUtmeldingService.erOppfolgingForlenget(any())).thenReturn(false)
 
-        val brukverV2 = arenaIservAvregistrering()
+        val avregistrering = kandidatUtmeldtAvregistrering()
 
-        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(brukverV2)
+        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(avregistrering)
 
         verify(startOppfolgingService, never()).startOppfolgingHvisIkkeAlleredeStartet(any())
         assertInstanceOf<KunneIkkeAvsluttes>(result)
@@ -207,11 +223,13 @@ class AvsluttOppfolgingServiceTest {
         `when`(ungdomsprogramClient.erDeltakerIUngdomsprogrammet(TEST_FNR)).thenReturn(false)
         `when`(aktivArbeidssokerperiodeRepository.erArbeidssoker(TEST_AKTOR_ID)).thenReturn(false)
         `when`(aapClient.harAap(TEST_FNR.get())).thenReturn(false)
+        `when`(sisteSykmeldingstatusRepository.hentSisteSykmeldingstatus(oppfolgingsperiodeId)).thenReturn(null)
+        `when`(uforetrygdClient.harUforetrygd(TEST_FNR)).thenReturn(false)
         `when`(fjernKandidatForUtmeldingService.erOppfolgingForlenget(any())).thenReturn(true)
 
-        val brukverV2 = arenaIservAvregistrering()
+        val avregistrering = kandidatUtmeldtAvregistrering()
 
-        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(brukverV2)
+        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(avregistrering)
 
         verify(startOppfolgingService, never()).startOppfolgingHvisIkkeAlleredeStartet(any())
         assertInstanceOf<KunneIkkeAvsluttes>(result)
@@ -226,20 +244,148 @@ class AvsluttOppfolgingServiceTest {
         `when`(ungdomsprogramClient.erDeltakerIUngdomsprogrammet(TEST_FNR)).thenReturn(false)
         `when`(aktivArbeidssokerperiodeRepository.erArbeidssoker(TEST_AKTOR_ID)).thenReturn(false)
         `when`(aapClient.harAap(TEST_FNR.get())).thenReturn(false)
+        `when`(sisteSykmeldingstatusRepository.hentSisteSykmeldingstatus(oppfolgingsperiodeId)).thenReturn(null)
+        `when`(uforetrygdClient.harUforetrygd(TEST_FNR)).thenReturn(false)
         `when`(fjernKandidatForUtmeldingService.erOppfolgingForlenget(any())).thenReturn(true)
-        `when`(arenaOppfolgingService.hentArenaOppfolgingTilstand(TEST_FNR)).thenReturn(
-            ArenaOppfolgingTilstandOppslagResult.NotFound()
-        )
 
-        val brukverV2 = ManuellAvregistrering(
+        val avregistrering = ManuellAvregistrering(
             TEST_AKTOR_ID,
             registrant = VeilederRegistrant(NavIdent("Z123456")),
             begrunnelse = "Ferdig med oppfølging"
         )
-        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(brukverV2)
+        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(avregistrering)
 
         assertInstanceOf<KunneAvsluttes>(result)
+    }
 
+    @Test
+    fun `veileder kan ikke avslutte oppfolging pa bruker som har AAP`() {
+        brukerErUnderOppfolgingLokalt()
+        mockBrukerIdenter()
+        `when`(kvpService.erUnderKvp(TEST_AKTOR_ID)).thenReturn(false)
+        `when`(tiltakshistorikkClient.harAktiveTiltaksdeltakelser(listOf(TEST_FNR))).thenReturn(false)
+        `when`(ungdomsprogramClient.erDeltakerIUngdomsprogrammet(TEST_FNR)).thenReturn(false)
+        `when`(aktivArbeidssokerperiodeRepository.erArbeidssoker(TEST_AKTOR_ID)).thenReturn(false)
+        `when`(aapClient.harAap(TEST_FNR.get())).thenReturn(true)
+        `when`(sisteSykmeldingstatusRepository.hentSisteSykmeldingstatus(oppfolgingsperiodeId)).thenReturn(null)
+        `when`(uforetrygdClient.harUforetrygd(TEST_FNR)).thenReturn(false)
+        `when`(fjernKandidatForUtmeldingService.erOppfolgingForlenget(any())).thenReturn(false)
+
+        val avregistrering = ManuellAvregistrering(
+            TEST_AKTOR_ID,
+            registrant = VeilederRegistrant(NavIdent("Z123456")),
+            begrunnelse = "Ferdig med oppfølging"
+        )
+        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(avregistrering)
+
+        assertInstanceOf<KunneIkkeAvsluttes>(result)
+    }
+
+    @Test
+    fun `veileder kan avslutte oppfolging pa bruker som har AAP hvis bruker har uføretrygd`() {
+        brukerErUnderOppfolgingLokalt()
+        mockBrukerIdenter()
+        `when`(kvpService.erUnderKvp(TEST_AKTOR_ID)).thenReturn(false)
+        `when`(tiltakshistorikkClient.harAktiveTiltaksdeltakelser(listOf(TEST_FNR))).thenReturn(false)
+        `when`(ungdomsprogramClient.erDeltakerIUngdomsprogrammet(TEST_FNR)).thenReturn(false)
+        `when`(aktivArbeidssokerperiodeRepository.erArbeidssoker(TEST_AKTOR_ID)).thenReturn(false)
+        `when`(aapClient.harAap(TEST_FNR.get())).thenReturn(true)
+        `when`(sisteSykmeldingstatusRepository.hentSisteSykmeldingstatus(oppfolgingsperiodeId)).thenReturn(null)
+        `when`(uforetrygdClient.harUforetrygd(TEST_FNR)).thenReturn(true)
+        `when`(fjernKandidatForUtmeldingService.erOppfolgingForlenget(any())).thenReturn(false)
+
+        val avregistrering = ManuellAvregistrering(
+            TEST_AKTOR_ID,
+            registrant = VeilederRegistrant(NavIdent("Z123456")),
+            begrunnelse = "Ferdig med oppfølging"
+        )
+        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(avregistrering)
+
+        assertInstanceOf<KunneAvsluttes>(result)
+        assertTrue(result.kanAvsluttesInput.harUforetrygd)
+        assertTrue(result.kanAvsluttesInput.harAap)
+    }
+
+    @Test
+    fun `system kan ikke avslutte oppfolging pa bruker som har AAP selv om bruker har uføretrygd`() {
+        brukerErUnderOppfolgingLokalt()
+        mockBrukerIdenter()
+        `when`(kvpService.erUnderKvp(TEST_AKTOR_ID)).thenReturn(false)
+        `when`(tiltakshistorikkClient.harAktiveTiltaksdeltakelser(listOf(TEST_FNR))).thenReturn(false)
+        `when`(ungdomsprogramClient.erDeltakerIUngdomsprogrammet(TEST_FNR)).thenReturn(false)
+        `when`(aktivArbeidssokerperiodeRepository.erArbeidssoker(TEST_AKTOR_ID)).thenReturn(false)
+        `when`(aapClient.harAap(TEST_FNR.get())).thenReturn(true)
+        `when`(sisteSykmeldingstatusRepository.hentSisteSykmeldingstatus(oppfolgingsperiodeId)).thenReturn(null)
+        `when`(uforetrygdClient.harUforetrygd(TEST_FNR)).thenReturn(true)
+        `when`(fjernKandidatForUtmeldingService.erOppfolgingForlenget(any())).thenReturn(false)
+
+        val avregistrering = kandidatUtmeldtAvregistrering()
+
+        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(avregistrering)
+
+        assertInstanceOf<KunneIkkeAvsluttes>(result)
+        assertTrue(result.kanAvsluttesInput.harUforetrygd)
+        assertTrue(result.kanAvsluttesInput.harAap)
+    }
+
+    @Test
+    fun `veileder kan ikke avslutte oppfolging pa bruker som er sykmeldt uten arbgiver`() {
+        brukerErUnderOppfolgingLokalt()
+        mockBrukerIdenter()
+        `when`(kvpService.erUnderKvp(TEST_AKTOR_ID)).thenReturn(false)
+        `when`(tiltakshistorikkClient.harAktiveTiltaksdeltakelser(listOf(TEST_FNR))).thenReturn(false)
+        `when`(ungdomsprogramClient.erDeltakerIUngdomsprogrammet(TEST_FNR)).thenReturn(false)
+        `when`(aktivArbeidssokerperiodeRepository.erArbeidssoker(TEST_AKTOR_ID)).thenReturn(false)
+        `when`(aapClient.harAap(TEST_FNR.get())).thenReturn(false)
+        `when`(sisteSykmeldingstatusRepository.hentSisteSykmeldingstatus(oppfolgingsperiodeId)).thenReturn(SisteSykmeldingstatus(
+            oppfolgingsperiodeId = oppfolgingsperiodeId,
+            fnr = TEST_FNR.get(),
+            startdato = LocalDate.now().minusDays(10),
+            sluttdato = LocalDate.now().plusDays(10),
+            harArbeidsgiver = false,
+        ))
+        `when`(uforetrygdClient.harUforetrygd(TEST_FNR)).thenReturn(false)
+        `when`(fjernKandidatForUtmeldingService.erOppfolgingForlenget(any())).thenReturn(false)
+
+        val avregistrering = ManuellAvregistrering(
+            TEST_AKTOR_ID,
+            registrant = VeilederRegistrant(NavIdent("Z123456")),
+            begrunnelse = "Ferdig med oppfølging"
+        )
+        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(avregistrering)
+
+        assertInstanceOf<KunneIkkeAvsluttes>(result)
+    }
+
+    @Test
+    fun `veileder kan avslutte oppfolging pa bruker som er sykmeldt uten arbgiver`() {
+        brukerErUnderOppfolgingLokalt()
+        mockBrukerIdenter()
+        `when`(kvpService.erUnderKvp(TEST_AKTOR_ID)).thenReturn(false)
+        `when`(tiltakshistorikkClient.harAktiveTiltaksdeltakelser(listOf(TEST_FNR))).thenReturn(false)
+        `when`(ungdomsprogramClient.erDeltakerIUngdomsprogrammet(TEST_FNR)).thenReturn(false)
+        `when`(aktivArbeidssokerperiodeRepository.erArbeidssoker(TEST_AKTOR_ID)).thenReturn(false)
+        `when`(aapClient.harAap(TEST_FNR.get())).thenReturn(false)
+        `when`(sisteSykmeldingstatusRepository.hentSisteSykmeldingstatus(oppfolgingsperiodeId)).thenReturn(SisteSykmeldingstatus(
+            oppfolgingsperiodeId = oppfolgingsperiodeId,
+            fnr = TEST_FNR.get(),
+            startdato = LocalDate.now().minusDays(10),
+            sluttdato = LocalDate.now().plusDays(10),
+            harArbeidsgiver = false,
+        ))
+        `when`(uforetrygdClient.harUforetrygd(TEST_FNR)).thenReturn(true)
+        `when`(fjernKandidatForUtmeldingService.erOppfolgingForlenget(any())).thenReturn(false)
+
+        val avregistrering = ManuellAvregistrering(
+            TEST_AKTOR_ID,
+            registrant = VeilederRegistrant(NavIdent("Z123456")),
+            begrunnelse = "Ferdig med oppfølging"
+        )
+        val result = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(avregistrering)
+
+        assertInstanceOf<KunneAvsluttes>(result)
+        assertTrue(result.kanAvsluttesInput.harUforetrygd)
+        assertTrue(result.kanAvsluttesInput.erSykmeldtUtenArbeidsgiver)
     }
 
     @Test

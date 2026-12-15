@@ -13,4 +13,5 @@ data class AvslutningsStatusDto(
     val erArbeidssoeker: Boolean,
     val harAap: Boolean,
     val erSykmeldtUtenArbeidsgiver: Boolean,
+    val harUforetrygd: Boolean,
 )

@@ -51,6 +51,7 @@ import no.nav.veilarboppfolging.client.pdl.GeografiskTilknytningClient
 import no.nav.veilarboppfolging.client.pdl.GeografiskTilknytningNr
 import no.nav.veilarboppfolging.client.pdl.PdlFolkeregisterStatusClient
 import no.nav.veilarboppfolging.client.tiltakshistorikk.TiltakshistorikkClient
+import no.nav.veilarboppfolging.client.uforetrygd.UforetrygdClient
 import no.nav.veilarboppfolging.client.ungdomsprogram.UngdomsprogramClient
 import no.nav.veilarboppfolging.client.veilarbarena.ArenaOppfolginsBrukerOppslagResult
 import no.nav.veilarboppfolging.client.veilarbarena.ArenaRegistreringResultat
@@ -256,6 +257,9 @@ open class IntegrationTest {
 
     @MockitoBean
     lateinit var aapClient: AapClient
+
+    @MockitoBean
+    lateinit var uforetrygdClient: UforetrygdClient
 
     @MockitoBean
     lateinit var aoKontorClient: AoKontorClient

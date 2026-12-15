@@ -17,6 +17,7 @@ import no.nav.veilarboppfolging.client.digdir_krr.DigdirClientImpl;
 import no.nav.veilarboppfolging.client.isoppfolgingstilfelle.IsOppfolgingstilfelleClient;
 import no.nav.veilarboppfolging.client.oppgave.OppgaveClient;
 import no.nav.veilarboppfolging.client.tiltakshistorikk.TiltakshistorikkClient;
+import no.nav.veilarboppfolging.client.uforetrygd.UforetrygdClient;
 import no.nav.veilarboppfolging.client.ungdomsprogram.UngdomsprogramClient;
 import no.nav.veilarboppfolging.client.aap.AapClient;
 import no.nav.veilarboppfolging.client.veilarbarena.VeilarbarenaClient;
@@ -88,6 +89,17 @@ public class ClientConfig {
                 : tokenClient.createMachineToMachineToken(properties.ungdomsprogramScope());
 
         return new UngdomsprogramClient(properties.ungdomsprogramUrl(),
+                tokenSupplier,
+                RestClient.baseClient()
+        );
+    }
+
+    @Bean
+    public UforetrygdClient uforetrygdClient(EnvironmentProperties properties, ErrorMappedAzureAdMachineToMachineTokenClient tokenClient, AuthService authService) {
+        Supplier<String> tokenSupplier = () -> authService.erInternBruker() ? authService.getAadOboTokenForTjeneste(properties.uforetrygdScope())
+                : tokenClient.createMachineToMachineToken(properties.uforetrygdScope());
+
+        return new UforetrygdClient(properties.uforetrygdUrl(),
                 tokenSupplier,
                 RestClient.baseClient()
         );

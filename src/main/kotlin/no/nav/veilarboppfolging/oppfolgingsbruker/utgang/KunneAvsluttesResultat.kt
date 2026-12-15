@@ -10,11 +10,16 @@ data class KanAvsluttesInput(
     val underKvp: Boolean,
     val erOppfolgingForlenget: Boolean,
     val erSykmeldtUtenArbeidsgiver: Boolean,
+    val harUforetrygd: Boolean,
 )
 
 sealed class KunneAvsluttesResultat(val kanAvsluttesInput: KanAvsluttesInput) {
 
     companion object {
+        private val begrunnelserSomKanOverstyresAvUforetrygd = setOf(
+            KanIkkeAvslutteBegrunnelse.BRUKER_MOTTAR_ELLER_HAR_SOKT_OM_AAP,
+            KanIkkeAvslutteBegrunnelse.BRUKER_ER_SYKMELDT_UTEN_ARBEIDSGIVER,
+        )
 
         fun kanAvsluttes(
             avregistrering: Avregistrering,
@@ -25,6 +30,7 @@ sealed class KunneAvsluttesResultat(val kanAvsluttesInput: KanAvsluttesInput) {
             val kunneIkkeAvslutteBegrunnelse = kanAvsluttesIntern(input, avregistreringsType)
             return when {
                 kunneIkkeAvslutteBegrunnelse.isEmpty() -> KunneAvsluttes(avregistrering, erIservIArena, input)
+                kanAvsluttesFordiBrukerHarInnvilgetUforetrygd(input, avregistreringsType, kunneIkkeAvslutteBegrunnelse) -> KunneAvsluttes(avregistrering, erIservIArena, input)
                 else -> KunneIkkeAvsluttes(avregistrering, erIservIArena, kunneIkkeAvslutteBegrunnelse, input)
             }
         }
@@ -46,6 +52,15 @@ sealed class KunneAvsluttesResultat(val kanAvsluttesInput: KanAvsluttesInput) {
                 if (input.erSykmeldtUtenArbeidsgiver) KanIkkeAvslutteBegrunnelse.BRUKER_ER_SYKMELDT_UTEN_ARBEIDSGIVER else null,
                 if (!avregistreringsType.erManuellAvregistrering() && input.erOppfolgingForlenget) KanIkkeAvslutteBegrunnelse.OPPFOLGINGEN_ER_FORLENGET else null
             )
+        }
+
+        private fun kanAvsluttesFordiBrukerHarInnvilgetUforetrygd(
+            input: KanAvsluttesInput,
+            avregistreringsType: AvregistreringsType,
+            kunneIkkeAvslutteBegrunnelse: List<KanIkkeAvslutteBegrunnelse>,
+        ): Boolean {
+            return input.harUforetrygd && avregistreringsType.erManuellAvregistrering() &&
+                    begrunnelserSomKanOverstyresAvUforetrygd.containsAll(kunneIkkeAvslutteBegrunnelse)
         }
     }
 }

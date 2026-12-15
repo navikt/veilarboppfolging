@@ -110,6 +110,10 @@ spec:
       value: http://isoppfolgingstilfelle.teamsykefravr
     - name: IS_OPPFOLGINGSTILFELLE_SCOPE
       value: api://prod-gcp.teamsykefravr.isoppfolgingstilfelle/.default
+    - name: UFORETRYGD_URL
+      value: https://pensjon-pen.prod-fss-pub.nais.io
+    - name: UFORETRYGD_SCOPE
+      value: api://prod-fss.pensjondeployer.pensjon-pen/.default
   kafka:
     pool: nav-prod
   azure:
@@ -150,6 +154,7 @@ spec:
         - host: veilarbarena.prod-fss-pub.nais.io
         - host: pdl-api.prod-fss-pub.nais.io
         - host: oppgave.prod-fss-pub.nais.io
+        - host: pensjon-pen.prod-fss-pub.nais.io
     inbound:
       rules:
         - application: veilarbregistrering
