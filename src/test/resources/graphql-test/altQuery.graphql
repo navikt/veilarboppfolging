@@ -28,12 +28,6 @@ query altQuery($fnr: String!) {
             kanVarsles
             reservertIKrr
         }
-        arena {
-            inaktivIArena
-            kanReaktiveres
-            inaktiveringsdato
-            kvalifiseringsgruppe
-        }
     }
     veilederTilgang(fnr: $fnr) {
         harVeilederLeseTilgangTilBruker

@@ -126,19 +126,10 @@ type BrukerStatusDto {
     erKontorsperret: Boolean!
     kontorSperre: KontorSperre
     krr: KrrStatusDto
-    arena: BrukerStatusArenaDto
     veilederTilordning: VeilederTilordningDto
     harAktiveTiltaksdeltakelser: Boolean!
     sykmeldtStatus: OppfolgingstilfelleStatus
     ident: String!
-}
-
-type BrukerStatusArenaDto {
-    inaktivIArena: Boolean!
-    kanReaktiveres: Boolean
-    inaktiveringsdato: String
-    kvalifiseringsgruppe: String
-    formidlingsgruppe: String
 }
 
 type BrukerStatusManuellDto {

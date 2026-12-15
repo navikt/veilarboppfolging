@@ -1,8 +1,6 @@
 package no.nav.veilarboppfolging.controller
 
-import com.nimbusds.jwt.JWTClaimsSet
 import java.time.LocalDate
-import java.util.Optional
 import java.util.UUID
 import kotlin.test.assertEquals
 import no.nav.common.types.identer.AktorId
@@ -782,7 +780,7 @@ class GraphqlControllerTest: IntegrationTest() {
     }
 
     @Test
-    fun `skal returnere manuell status og reservert på bruker`() {
+    fun `skal returnere brukerstatus med manuell status, KRR-reservasjon og sykmeldtStatus for internbruker med tilgang`() {
         val veilederId = UUID.randomUUID()
         val navIdent = NavIdent("A123123")
         val (fnr, aktorId) = defaultBruker()
@@ -816,13 +814,6 @@ class GraphqlControllerTest: IntegrationTest() {
                   "reservertIKrr": true,
                   "kanVarsles": false
               },
-              "arena": {
-                "inaktivIArena": false,
-                "kanReaktiveres": true,
-                "inaktiveringsdato": null,
-                "kvalifiseringsgruppe": "VURDI",
-                "formidlingsgruppe": "IARBS"
-              },
               "veilederTilordning": {
                 "veilederIdent": "${navIdent}"
               },
@@ -830,6 +821,57 @@ class GraphqlControllerTest: IntegrationTest() {
               "sykmeldtStatus": "SYKMELDT_UTEN_ARBEIDSGIVER"
             }
         """.trimIndent())
+    }
+
+    @Test
+    fun `sykmeldtStatus gir feltfeil for eksternbruker uten å skjule andre felt`() {
+        val (fnr, _) = defaultBruker()
+        mockEksternBrukerAuthOk(fnr)
+        mockEksternbrukerErInnlogget(fnr, AuthService.SikkerthetsNivå.Nivå4)
+
+        val result = tester
+            .document("""
+                query(${'$'}fnr: String!) {
+                    brukerStatus(fnr: ${'$'}fnr) { ident sykmeldtStatus }
+                    utmeldingskandidatTag(fnr: ${'$'}fnr)
+                }
+            """.trimIndent())
+            .variable("fnr", fnr.get())
+            .execute()
+
+        result.errors()
+            .expect {
+                it.path == "brukerStatus.sykmeldtStatus" &&
+                    it.message == "Ikke tilgang til sykmeldtStatus: Eksternbrukere har ikke tilgang til dette API-et" &&
+                    it.extensions.isEmpty()
+            }
+            .expect {
+                it.path == "utmeldingskandidatTag" &&
+                    it.message == "Ikke tilgang til utmeldingskandidatTag: Eksternbrukere har ikke tilgang til dette API-et" &&
+                    it.extensions.isEmpty()
+            }
+            .verify()
+        result.path("brukerStatus.sykmeldtStatus").valueIsNull()
+        result.path("brukerStatus.ident").entity<String>().isEqualTo(fnr.get())
+        result.path("utmeldingskandidatTag").valueIsNull()
+        verifyNoInteractions(isOppfolgingstilfelleClient)
+    }
+
+    @Test
+    fun `sykmeldtStatus returnerer null uten feil når status mangler`() {
+        val (fnr, aktorId) = defaultBruker()
+        val veilederId = UUID.randomUUID()
+        mockInternBrukerAuthOk(veilederId, aktorId, fnr)
+        mockPoaoTilgangHarTilgangTilBruker(veilederId, fnr, Decision.Permit)
+        `when`(isOppfolgingstilfelleClient.hentStatus(fnr)).thenReturn(null)
+
+        val result = tester
+            .document("""query(${'$'}fnr: String!) { brukerStatus(fnr: ${'$'}fnr) { sykmeldtStatus } }""")
+            .variable("fnr", fnr.get())
+            .execute()
+
+        result.errors().verify()
+        result.path("brukerStatus.sykmeldtStatus").valueIsNull()
     }
 
     @Test
