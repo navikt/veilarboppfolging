@@ -1,13 +1,5 @@
 package no.nav.veilarboppfolging.service;
 
-import java.time.LocalDate;
-import java.time.ZonedDateTime;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 import no.nav.common.client.aktoroppslag.AktorOppslagClient;
 import no.nav.common.client.aktoroppslag.BrukerIdenter;
 import no.nav.common.client.aktorregister.IngenGjeldendeIdentException;
@@ -27,7 +19,6 @@ import no.nav.veilarboppfolging.client.digdir_krr.KRRData;
 import no.nav.veilarboppfolging.client.tiltakshistorikk.TiltakshistorikkClient;
 import no.nav.veilarboppfolging.client.ungdomsprogram.UngdomsprogramClient;
 import no.nav.veilarboppfolging.client.veilarbarena.ArenaOppfolgingTilstand;
-import no.nav.veilarboppfolging.client.veilarbarena.VeilarbArenaOppfolgingsStatus;
 import no.nav.veilarboppfolging.controller.response.UnderOppfolgingDTO;
 import no.nav.veilarboppfolging.controller.response.VeilederTilgang;
 import no.nav.veilarboppfolging.domain.AvslutningStatusData;
@@ -39,8 +30,6 @@ import no.nav.veilarboppfolging.kandidatForUtmelding.KandidatForUtmeldingService
 import no.nav.veilarboppfolging.oppfolgingsbruker.AdminRegistrant;
 import no.nav.veilarboppfolging.oppfolgingsbruker.BrukerRegistrant;
 import no.nav.veilarboppfolging.oppfolgingsbruker.VeilederRegistrant;
-import no.nav.veilarboppfolging.oppfolgingsbruker.arena.ArenaOppfolgingService;
-import no.nav.veilarboppfolging.oppfolgingsbruker.arena.ArenaOppfolgingTilstandOppslagResult;
 import no.nav.veilarboppfolging.oppfolgingsbruker.inngang.OppfolgingsRegistrering;
 import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.*;
 import no.nav.veilarboppfolging.repository.*;
@@ -62,6 +51,15 @@ import org.mockito.junit.MockitoJUnitRunner;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.LocalDate;
+import java.time.ZonedDateTime;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
 import static org.junit.Assert.*;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -79,11 +77,9 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
     private static final NavIdent NAV_IDENT = NavIdent.of("Z1234");
 
     private ArenaOppfolgingTilstand arenaOppfolgingTilstand;
-    private VeilarbArenaOppfolgingsStatus arenaOppfolgingStatus;
 
     private AuthService authService = mock(AuthService.class);
     private KafkaProducerService kafkaProducerService = mock(KafkaProducerService.class);
-    private ArenaOppfolgingService arenaOppfolgingService = mock(ArenaOppfolgingService.class);
     private KvpService kvpService = mock(KvpService.class);
     private KvpRepository kvpRepository = mock(KvpRepository.class);
     private ManuellStatusService manuellStatusService = mock(ManuellStatusService.class);
@@ -113,7 +109,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
         aktorId = AktorId.of(randomString(13));
 
         arenaOppfolgingTilstand = new ArenaOppfolgingTilstand(null, null, null);
-        arenaOppfolgingStatus = new VeilarbArenaOppfolgingsStatus(null, null, null, null, null, null);
         oppfolgingsStatusRepository = new OppfolgingsStatusRepository(new NamedParameterJdbcTemplate(db));
         oppfolgingsPeriodeRepository = new OppfolgingsPeriodeRepository(db, transactor);
         arbeidsoppfolgingskontorRepository = new ArbeidsoppfolgingskontorRepository(new NamedParameterJdbcTemplate(db));
@@ -122,7 +117,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
                 authService,
                 oppfolgingsStatusRepository,
                 oppfolgingsPeriodeRepository,
-                arenaOppfolgingService,
                 kafkaProducerService,
                 kvpService,
                 tiltakshistorikkClient,
@@ -170,8 +164,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
         when(authService.getFnrOrThrow(aktorId)).thenReturn(fnr);
         when(authService.getAlleAktorIderOrThrow(fnr)).thenReturn(List.of(aktorId));
         when(aktorOppslagClient.hentIdenter(fnr)).thenReturn(new BrukerIdenter(fnr, aktorId, List.of(), List.of()));
-        stubArenaTilstand();
-        stubArenaStatus();
         when(arbeidsoppfolgingsKontorService.hentOppfolgingsEnhetId(fnr)).thenReturn(EnhetId.of(ENHET));
         when(manuellStatusService.hentDigdirKontaktinfo(fnr)).thenReturn(new KRRData(false, fnr.get(), false, false));
         when(tiltakshistorikkClient.harAktiveTiltaksdeltakelser(List.of(fnr))).thenReturn(false);
@@ -524,19 +516,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
     }
 
     @Test
-    public void hentOppfolgingStatus_brukerSomErUnderOppfolgingOgISERVSkalReaktiveresDersomArenaSierReaktiveringErMulig() {
-        startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arbeidssokerRegistrering(fnr, aktorId, new VeilederRegistrant(NAV_IDENT)));
-        assertUnderOppfolgingLagret(aktorId);
-
-        gittInaktivOppfolgingStatus(true);
-
-        Optional<Oppfolging> status = oppfolgingService.hentOppfolging(aktorId);
-
-        assertEquals("ISERV", arenaOppfolgingService.hentArenaOppfolgingsStatus(fnr).get().getFormidlingsgruppe());
-        assertTrue(status.get().getUnderOppfolging());
-    }
-
-    @Test
     public void hentOppfolgingStatus_brukerSomErKRRSkalVareManuell() {
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arbeidssokerRegistrering(fnr, aktorId, new VeilederRegistrant(NAV_IDENT)));
         gittReservasjonIKrr(true);
@@ -730,42 +709,14 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
         return sisteOppfolgingsperiode != null && sisteOppfolgingsperiode.getStartDato() != null && sisteOppfolgingsperiode.getSluttDato() == null;
     }
 
-    private void stubArenaTilstand() {
-        when(arenaOppfolgingService.hentArenaOppfolgingTilstand(fnr))
-                .thenReturn(new ArenaOppfolgingTilstandOppslagResult.Success(arenaOppfolgingTilstand));
-    }
-
-    private void stubArenaStatus() {
-        when(arenaOppfolgingService.hentArenaOppfolgingsStatus(fnr)).thenReturn(Optional.of(arenaOppfolgingStatus));
-    }
-
     private void settTilstandFormidlingsgruppe(String formidlingsgruppe) {
         arenaOppfolgingTilstand = new ArenaOppfolgingTilstand(
                 formidlingsgruppe, arenaOppfolgingTilstand.getServicegruppe(), arenaOppfolgingTilstand.getInaktiveringsdato());
-        stubArenaTilstand();
-    }
-
-    private void settStatus(String formidlingsgruppe, String servicegruppe, Boolean kanEnkeltReaktiveres) {
-        arenaOppfolgingStatus = new VeilarbArenaOppfolgingsStatus(
-                arenaOppfolgingStatus.getRettighetsgruppe(),
-                formidlingsgruppe != null ? formidlingsgruppe : arenaOppfolgingStatus.getFormidlingsgruppe(),
-                servicegruppe != null ? servicegruppe : arenaOppfolgingStatus.getServicegruppe(),
-                arenaOppfolgingStatus.getOppfolgingsenhet(),
-                arenaOppfolgingStatus.getInaktiveringsdato(),
-                kanEnkeltReaktiveres != null ? kanEnkeltReaktiveres : arenaOppfolgingStatus.getKanEnkeltReaktiveres()
-        );
-        stubArenaStatus();
-    }
-
-    private void gittInaktivOppfolgingStatus(Boolean kanEnkeltReaktiveres) {
-        settTilstandFormidlingsgruppe("ISERV");
-        settStatus("ISERV", null, kanEnkeltReaktiveres);
     }
 
     private void gittArenaOppfolgingStatus(String formidlingskode, String kvalifiseringsgruppekode) {
         arenaOppfolgingTilstand = new ArenaOppfolgingTilstand(
                 formidlingskode, kvalifiseringsgruppekode, arenaOppfolgingTilstand.getInaktiveringsdato());
-        stubArenaTilstand();
     }
 
     private void gittReservasjonIKrr(boolean reservert) {

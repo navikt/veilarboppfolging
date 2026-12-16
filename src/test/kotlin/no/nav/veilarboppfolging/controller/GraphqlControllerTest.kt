@@ -269,16 +269,20 @@ class GraphqlControllerTest: IntegrationTest() {
     }
 
     @Test
-    fun `eksternbruker med nivaa 3 skal ikke kunne hente kanAvslutteOppfolging`() {
-        val (fnr, _) = defaultBruker()
+    fun `eksternbruker med nivaa 3 skal kunne hente kanAvslutteOppfolging`() {
+        val (fnr, aktorId) = defaultBruker()
         mockEksternBrukerAuthOk(fnr)
         mockEksternbrukerErInnlogget(fnr, AuthService.SikkerthetsNivå.Nivå3)
+        setBrukerUnderOppfolging(aktorId, fnr)
+        setLocalArenaOppfolging(aktorId)
+        mockTiltakshistorikk(fnr)
+        mockUngdomsprogram(fnr)
+        mockAap(fnr)
 
         val result = tester.document("{ oppfolging { kanAvslutteOppfolging } }").execute()
 
-        result.errors().expect { it.path == "oppfolging.kanAvslutteOppfolging" }.verify()
-        result.path("oppfolging.kanAvslutteOppfolging").valueIsNull()
-        verifyNoInteractions(tiltakshistorikkClient, ungdomsprogramClient, aapClient)
+        result.errors().verify()
+        result.path("oppfolging.kanAvslutteOppfolging").entity<Boolean>().isEqualTo(true)
     }
 
     @Test
@@ -793,7 +797,6 @@ class GraphqlControllerTest: IntegrationTest() {
         mockDigdir(fnr, reservertMotDigitalKommunikasjon = true, kanVarsles = false)
         mockTiltakshistorikk(fnr, harAktiveDeltakelser = true)
         `when`(isOppfolgingstilfelleClient.hentStatus(fnr)).thenReturn(OppfolgingstilfelleStatus.SYKMELDT_UTEN_ARBEIDSGIVER)
-        mockVeilarbArenaOppfolgingsStatus(fnr= fnr, formidlingsgruppe = Formidlingsgruppe.ISERV, kanEnkeltReaktiveres = true)
 
         /* Query is hidden in test/resources/graphl-test :) */
         val result = tester.documentName("hentBrukerStatus").variable("fnr", fnr.get()).execute()

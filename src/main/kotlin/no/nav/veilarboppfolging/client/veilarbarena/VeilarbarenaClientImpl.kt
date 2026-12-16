@@ -124,24 +124,6 @@ class VeilarbarenaClientImpl(
         }
     }
 
-    override fun getArenaOppfolgingsstatus(fnr: Fnr): Optional<VeilarbArenaOppfolgingsStatus> {
-        val personRequest = PersonRequest(fnr)
-        try {
-            val response = httpPost(UrlUtils.joinPaths(veilarbarenaUrl, "/veilarbarena/api/v3/hent-oppfolgingsstatus"), personRequest, VeilarbArenaOppfolgingsStatus::class.java)
-            return when (response) {
-                is RequestResult.Success -> response.body
-                is RequestResult.Fail -> Optional.empty()
-            }
-        } catch (e: SocketTimeoutException) {
-            logger.error("Timeout mot veilarbarena ved henting av oppfolgingsstatus", e)
-            return Optional.empty()
-        }
-        catch (e: Exception) {
-            logger.error("Uventet feil ved henting av oppfolgingsstatus fra veilarbarena: ${e.message}", e)
-            return Optional.empty()
-        }
-    }
-
     override fun adminRegistrerIkkeArbeidsoker(fnr: Fnr): RegistrerIArenaResult {
         val personRequest = PersonRequest(fnr)
 
