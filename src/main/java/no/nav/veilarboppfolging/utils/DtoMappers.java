@@ -1,6 +1,5 @@
 package no.nav.veilarboppfolging.utils;
 
-import no.nav.pto_schema.kafka.json.topic.SisteOppfolgingsperiodeV1;
 import no.nav.pto_schema.kafka.json.topic.SisteTilordnetVeilederV1;
 import no.nav.veilarboppfolging.controller.response.*;
 import no.nav.veilarboppfolging.domain.AvslutningStatusData;
@@ -33,31 +32,11 @@ public class DtoMappers {
         }
     }
 
-    /**
-     * Given a Kvp object, return its DTO representation. All fields are included.
-     */
-    public static KvpDTO kvpToDTO(KvpPeriodeEntity k) {
-        return new KvpDTO(
-                k.getKvpId(),
-                k.getSerial(),
-                k.getAktorId(),
-                k.getEnhet(),
-                k.getOpprettetAv(),
-                k.getOpprettetDato(),
-                k.getOpprettetBegrunnelse(),
-                k.getAvsluttetAv(),
-                k.getAvsluttetDato(),
-                k.getAvsluttetBegrunnelse()
-        );
-    }
-
     public static AvslutningsStatusDto tilDto(AvslutningStatusData avslutningStatusData) {
         return new AvslutningsStatusDto(
                 avslutningStatusData.getKanAvslutte(),
                 avslutningStatusData.getUnderOppfolging(),
                 avslutningStatusData.getUnderKvp(),
-                avslutningStatusData.getInaktiveringsDato(),
-                avslutningStatusData.getErIserv(),
                 avslutningStatusData.getHarAktiveTiltaksdeltakelser(),
                 avslutningStatusData.getErDeltakerIUngdomsprogrammet(),
                 avslutningStatusData.getErArbeidssoeker(),
@@ -84,15 +63,6 @@ public class DtoMappers {
                 tilordning.getAktorId(),
                 tilordning.getVeilederId(),
                 tilordning.getSistOppdatert()
-        );
-    }
-
-    public static SisteOppfolgingsperiodeV1 tilSisteOppfolgingsperiodeV1(OppfolgingsperiodeEntity oppfolgingsperiode) {
-        return new SisteOppfolgingsperiodeV1(
-                oppfolgingsperiode.getUuid(),
-                oppfolgingsperiode.getAktorId(),
-                oppfolgingsperiode.getStartDato(),
-                oppfolgingsperiode.getSluttDato()
         );
     }
 

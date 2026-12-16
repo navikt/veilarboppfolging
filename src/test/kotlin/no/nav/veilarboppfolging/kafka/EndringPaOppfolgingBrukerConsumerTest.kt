@@ -2,7 +2,6 @@ package no.nav.veilarboppfolging.kafka
 
 import java.time.Duration
 import java.time.LocalDate
-import java.util.Optional
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -21,22 +20,15 @@ import no.nav.veilarboppfolging.IntegrationTest
 import no.nav.veilarboppfolging.client.pdl.ForenkletFolkeregisterStatus
 import no.nav.veilarboppfolging.client.pdl.FregStatusOgStatsborgerskap
 import no.nav.veilarboppfolging.client.veilarbarena.ArenaOppfolginsBrukerOppslagResult
-import no.nav.veilarboppfolging.client.veilarbarena.VeilarbArenaOppfolgingsStatus
 import no.nav.veilarboppfolging.client.veilarbarena.VeilarbarenaClient
-import no.nav.veilarboppfolging.config.ApplicationConfig.SYSTEM_USER_NAME
 import no.nav.veilarboppfolging.ident.randomAktorId
 import no.nav.veilarboppfolging.ident.randomFnr
 import no.nav.veilarboppfolging.kafka.TestUtils.oppfølgingsBrukerEndret
-import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.InaktivertIArena
 import no.nav.veilarboppfolging.kandidatForUtmelding.hendelser.InaktivertIArenaHendelseType
 import no.nav.veilarboppfolging.oppfolgingsbruker.SystemRegistrant
 import no.nav.veilarboppfolging.oppfolgingsbruker.VeilederRegistrant
-import no.nav.veilarboppfolging.oppfolgingsbruker.arena.ArenaOppfolgingTilstandOppslagResult
-import no.nav.veilarboppfolging.oppfolgingsbruker.arena.GetOppfolginsstatusFailure
-import no.nav.veilarboppfolging.oppfolgingsbruker.arena.GetOppfolginsstatusSuccess
 import no.nav.veilarboppfolging.oppfolgingsbruker.inngang.OppfolgingStartBegrunnelseFraSystem
 import no.nav.veilarboppfolging.oppfolgingsbruker.inngang.OppfolgingsRegistrering
-import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.ArenaIservKanIkkeReaktiveres
 import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.AvregistreringsType
 import no.nav.veilarboppfolging.service.KafkaConsumerService
 import org.apache.kafka.clients.consumer.ConsumerRecord
@@ -124,17 +116,13 @@ class EndringPaOppfolgingBrukerConsumerTest: IntegrationTest() {
             kvalifiseringsgruppe = kvalifiseringsgruppe
         )
 
-        val statusEtterEndring = arenaOppfolgingService.hentArenaOppfolginsstatusMedHovedmaal(fnr) as GetOppfolginsstatusSuccess
-        assertEquals(hovedmaal.name, statusEtterEndring.result.hovedmaalkode)
-        assertEquals(formidlingsgruppe.name, statusEtterEndring.result.formidlingsgruppe)
-        assertEquals(kvalifiseringsgruppe.name, statusEtterEndring.result.servicegruppe)
+        val oppdatertOppfolgingstatus = oppfolgingsStatusRepository.hentOppfolging(aktorId).get()
+        val localArenaOppfolging = oppdatertOppfolgingstatus.localArenaOppfolging.get()
 
-        val result = arenaOppfolgingService.hentArenaOppfolgingTilstand(fnr) as ArenaOppfolgingTilstandOppslagResult.Success
-        val oppfolgingsTilstand = result.arenaOppfolgingTilstand
-        assertEquals(formidlingsgruppe.name, oppfolgingsTilstand.formidlingsgruppe)
-        assertEquals(kvalifiseringsgruppe.name, oppfolgingsTilstand.servicegruppe)
-        assertEquals(kvalifiseringsgruppe.name, oppfolgingsTilstand.servicegruppe)
-        assertNull(oppfolgingsTilstand.inaktiveringsdato)
+        assertEquals(hovedmaal.name, localArenaOppfolging.hovedmaal?.name)
+        assertEquals(formidlingsgruppe.name, localArenaOppfolging.formidlingsgruppe.name)
+        assertEquals(kvalifiseringsgruppe.name, localArenaOppfolging.kvalifiseringsgruppe.name)
+        assertNull(localArenaOppfolging.iservFraDato)
     }
 
     @Test
@@ -144,8 +132,7 @@ class EndringPaOppfolgingBrukerConsumerTest: IntegrationTest() {
         val kvalifiseringsgruppe = Kvalifiseringsgruppe.VURDU
         mockEnhetINorg("8989", "Nav enhet")
         mockPersonFinnesIkkeIArena()
-        val oppfolgingFørEndring = arenaOppfolgingService.hentArenaOppfolgingTilstand(fnr)
-        assert(oppfolgingFørEndring is ArenaOppfolgingTilstandOppslagResult.NotFound) { "Ny bruker skal IKKE ha oppfølgingsstatus" }
+        assert(oppfolgingsStatusRepository.hentOppfolging(aktorId).isEmpty) { "Ny bruker skal IKKE ha oppfølgingsstatus" }
         val oppfolgingsperioder = oppfolgingService.hentOppfolgingsperioder(fnr)
         assert(oppfolgingsperioder.isEmpty()) { "Bruker skal ikke ha oppfølgingsperioder" }
 
@@ -158,11 +145,12 @@ class EndringPaOppfolgingBrukerConsumerTest: IntegrationTest() {
             iservFraDato = LocalDate.of(2024,12,1)
         )
 
-        val statusEtterEndring = arenaOppfolgingService.hentArenaOppfolginsstatusMedHovedmaal(fnr)
-        assert(statusEtterEndring is GetOppfolginsstatusSuccess) { "skal ha oppfølgingststatus når dem er kommet inn via topic" }
-        assertEquals(hovedmaal.name, (statusEtterEndring as GetOppfolginsstatusSuccess).result.hovedmaalkode)
-        assertEquals(formidlingsgruppe.name, (statusEtterEndring).result.formidlingsgruppe)
-        assertEquals(kvalifiseringsgruppe.name, (statusEtterEndring).result.servicegruppe)
+        val oppdatertOppfolgingstatus = oppfolgingsStatusRepository.hentOppfolging(aktorId).get()
+        assert(oppdatertOppfolgingstatus.localArenaOppfolging.isPresent) { "skal ha oppfølgingststatus når dem er kommet inn via topic" }
+        val localArenaOppfolging = oppdatertOppfolgingstatus.localArenaOppfolging.get()
+        assertEquals(hovedmaal.name, localArenaOppfolging.hovedmaal?.name)
+        assertEquals(formidlingsgruppe.name, localArenaOppfolging.formidlingsgruppe.name)
+        assertEquals(kvalifiseringsgruppe.name, localArenaOppfolging.kvalifiseringsgruppe.name)
     }
 
     @Test
@@ -187,10 +175,8 @@ class EndringPaOppfolgingBrukerConsumerTest: IntegrationTest() {
     @Test
     fun `skal håndtere brukere som mangler oppfølgingsstatus`() {
         mockPersonFinnesIkkeIArena()
-        val oppfolgingsStatus = arenaOppfolgingService.hentArenaOppfolgingTilstand(fnr)
-        assert(oppfolgingsStatus is ArenaOppfolgingTilstandOppslagResult.NotFound)
-        val arenaOppfolginsStatus = arenaOppfolgingService.hentArenaOppfolginsstatusMedHovedmaal(fnr)
-        assert(arenaOppfolginsStatus is GetOppfolginsstatusFailure)
+
+        assert(oppfolgingsStatusRepository.hentOppfolging(aktorId).isEmpty)
     }
 
     @Test
@@ -202,24 +188,6 @@ class EndringPaOppfolgingBrukerConsumerTest: IntegrationTest() {
         assertTrue(statusEtterEndring.get().localArenaOppfolging.isEmpty)
         assertEquals(null, statusEtterEndring.get().veilederId)
         assertEquals(0, statusEtterEndring.get().gjeldendeKvpId)
-
-        val oppfolgingsTilstand = arenaOppfolgingService.hentArenaOppfolgingTilstand(fnr)
-        assert(oppfolgingsTilstand is ArenaOppfolgingTilstandOppslagResult.NotFound)
-
-        val oppfolgingsStatus = arenaOppfolgingService.hentArenaOppfolginsstatusMedHovedmaal(fnr)
-        assert(oppfolgingsStatus is GetOppfolginsstatusFailure)
-    }
-
-    private fun arena_sier_kan_IKKE_reaktiveres() {
-        val arenaOppfolging = VeilarbArenaOppfolgingsStatus(
-            null,
-            "ISERV",
-            "VURDU",
-            "8989",
-            null,
-            false
-        )
-        `when`(veilarbarenaClient.getArenaOppfolgingsstatus(fnr)).thenReturn(Optional.of(arenaOppfolging))
     }
 
     private fun mockPersonFinnesIkkeIArena() {

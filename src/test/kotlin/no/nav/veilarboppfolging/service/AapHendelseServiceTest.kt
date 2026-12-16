@@ -180,8 +180,6 @@ class AapHendelseServiceTest {
                     kanAvslutte = kanAvslutte,
                     underOppfolging = true,
                     underKvp = !kanAvslutte,
-                    inaktiveringsDato = null,
-                    erIserv = false,
                     harAktiveTiltaksdeltakelser = false,
                     erDeltakerIUngdomsprogrammet = false,
                     erArbeidssoeker = false,

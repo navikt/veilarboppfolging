@@ -2,7 +2,6 @@ package no.nav.veilarboppfolging.oppfolgingsbruker.utgang
 
 data class KanAvsluttesInput(
     val erUnderOppfolging: Boolean,
-    val erIservIArena: Boolean,
     val harAktiveTiltaksdeltakelser: Boolean,
     val erDeltakerIUngdomsprogrammet: Boolean,
     val erArbeidssoeker: Boolean,
@@ -21,11 +20,10 @@ sealed class KunneAvsluttesResultat(val kanAvsluttesInput: KanAvsluttesInput) {
             input: KanAvsluttesInput,
         ): KunneAvsluttesResultat {
             val avregistreringsType = avregistrering.getAvregistreringsType()
-            val erIservIArena = input.erIservIArena
             val kunneIkkeAvslutteBegrunnelse = kanAvsluttesIntern(input, avregistreringsType)
             return when {
-                kunneIkkeAvslutteBegrunnelse.isEmpty() -> KunneAvsluttes(avregistrering, erIservIArena, input)
-                else -> KunneIkkeAvsluttes(avregistrering, erIservIArena, kunneIkkeAvslutteBegrunnelse, input)
+                kunneIkkeAvslutteBegrunnelse.isEmpty() -> KunneAvsluttes(avregistrering, input)
+                else -> KunneIkkeAvsluttes(avregistrering, kunneIkkeAvslutteBegrunnelse, input)
             }
         }
 
@@ -60,13 +58,11 @@ class KunneAvsluttesOverstyring(
 
 class KunneAvsluttes(
     override val avregistrering: Avregistrering,
-    val erIserv: Boolean,
     kanAvsluttesInput: KanAvsluttesInput,
 ): KunneAvsluttesResultat(kanAvsluttesInput), AvslutningsInput
 
 class KunneIkkeAvsluttes(
     val avregistrering: Avregistrering,
-    val erIserv: Boolean,
     val begrunnelse: List<KanIkkeAvslutteBegrunnelse> = emptyList(),
     kanAvsluttesInput: KanAvsluttesInput,
 ): KunneAvsluttesResultat(kanAvsluttesInput)

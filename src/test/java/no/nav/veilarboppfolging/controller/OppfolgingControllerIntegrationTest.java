@@ -1,10 +1,6 @@
 package no.nav.veilarboppfolging.controller;
 
 import com.nimbusds.jwt.JWTClaimsSet;
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 import no.nav.common.client.aktoroppslag.AktorOppslagClient;
 import no.nav.common.client.aktoroppslag.BrukerIdenter;
 import no.nav.common.types.identer.AktorId;
@@ -17,21 +13,22 @@ import no.nav.veilarboppfolging.IntegrationTest;
 import no.nav.veilarboppfolging.client.aap.AapClient;
 import no.nav.veilarboppfolging.client.tiltakshistorikk.TiltakshistorikkClient;
 import no.nav.veilarboppfolging.client.ungdomsprogram.UngdomsprogramClient;
-import no.nav.veilarboppfolging.client.veilarbarena.ArenaOppfolginsBrukerOppslagResult;
-import no.nav.veilarboppfolging.client.veilarbarena.VeilarbArenaOppfolgingsBruker;
-import no.nav.veilarboppfolging.client.veilarbarena.VeilarbArenaOppfolgingsStatus;
-import no.nav.veilarboppfolging.client.veilarbarena.VeilarbarenaClient;
 import no.nav.veilarboppfolging.controller.response.OppfolgingPeriodeDTO;
 import no.nav.veilarboppfolging.controller.v2.OppfolgingV2Controller;
 import no.nav.veilarboppfolging.controller.v2.request.AvsluttOppfolgingV2Request;
 import no.nav.veilarboppfolging.controller.v3.request.OppfolgingRequest;
 import no.nav.veilarboppfolging.repository.OppfolgingsPeriodeRepository;
-import no.nav.veilarboppfolging.service.AuthService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatusCode;
 
-import static org.junit.jupiter.api.Assertions.*;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.*;
 
 
@@ -45,12 +42,6 @@ class OppfolgingControllerIntegrationTest extends IntegrationTest {
 
     @Autowired
     AktorOppslagClient aktorOppslagClient;
-
-    @Autowired
-    AuthService authService;
-
-    @Autowired
-    VeilarbarenaClient veilarbarenaClient;
 
     @Autowired
     OppfolgingV2Controller oppfolgingV2Controller;
@@ -81,8 +72,6 @@ class OppfolgingControllerIntegrationTest extends IntegrationTest {
         // Tester ikke tilgang
         doReturn(permit).when(poaoTilgangClient).evaluatePolicy(any());
         // ISERV i arena, ingen ytelser i arena, ingen aktive tiltak hos komet.
-        when(veilarbarenaClient.getArenaOppfolgingsstatus(FNR)).thenReturn(Optional.of(new VeilarbArenaOppfolgingsStatus(null, null, "ISERV", null, null, null)));
-        when(veilarbarenaClient.hentOppfolgingsbruker(FNR)).thenReturn(new ArenaOppfolginsBrukerOppslagResult.Success(lagArenaBruker("ISERV")));
         when(tiltakshistorikkClient.harAktiveTiltaksdeltakelser(List.of(FNR))).thenReturn(false);
         when(ungdomsprogramClient.erDeltakerIUngdomsprogrammet(FNR)).thenReturn(false);
 
@@ -104,9 +93,6 @@ class OppfolgingControllerIntegrationTest extends IntegrationTest {
         // Tester ikke tilgang
         doReturn(permit).when(poaoTilgangClient).evaluatePolicy(any());
         // ISERV i arena, ingen ytelser i arena, men aktive tiltak hos komet.
-        when(veilarbarenaClient.hentOppfolgingsbruker(FNR)).thenReturn(
-                new ArenaOppfolginsBrukerOppslagResult.Success(lagArenaBruker("ISERV"))
-        );
         when(tiltakshistorikkClient.harAktiveTiltaksdeltakelser(List.of(FNR))).thenReturn(true);
 
         var dto = new AvsluttOppfolgingV2Request(new NavIdent("Z151515"), "Begrunnelse", FNR);
@@ -124,7 +110,6 @@ class OppfolgingControllerIntegrationTest extends IntegrationTest {
         // Tester ikke tilgang
         doReturn(permit).when(poaoTilgangClient).evaluatePolicy(any());
         // ISERV i arena, ingen ytelser i arena, ingen aktive tiltak, men deltaker i ungdomsprogrammet.
-        when(veilarbarenaClient.hentOppfolgingsbruker(FNR)).thenReturn(new ArenaOppfolginsBrukerOppslagResult.Success(lagArenaBruker("ISERV")));
         when(tiltakshistorikkClient.harAktiveTiltaksdeltakelser(List.of(FNR))).thenReturn(false);
         when(ungdomsprogramClient.erDeltakerIUngdomsprogrammet(FNR)).thenReturn(true);
 
@@ -141,7 +126,6 @@ class OppfolgingControllerIntegrationTest extends IntegrationTest {
         startOppfolging();
         ApiResult<Decision> permit = ApiResult.Companion.success(Decision.Permit.INSTANCE);
         doReturn(permit).when(poaoTilgangClient).evaluatePolicy(any());
-        when(veilarbarenaClient.hentOppfolgingsbruker(FNR)).thenReturn(new ArenaOppfolginsBrukerOppslagResult.Success(lagArenaBruker("ISERV")));
         when(tiltakshistorikkClient.harAktiveTiltaksdeltakelser(List.of(FNR))).thenReturn(false);
         when(ungdomsprogramClient.erDeltakerIUngdomsprogrammet(FNR)).thenReturn(false);
         lagreAktivArbeidssoker(AKTOR_ID, FNR, UUID.randomUUID().toString());
@@ -160,7 +144,6 @@ class OppfolgingControllerIntegrationTest extends IntegrationTest {
         startOppfolging();
         ApiResult<Decision> permit = ApiResult.Companion.success(Decision.Permit.INSTANCE);
         doReturn(permit).when(poaoTilgangClient).evaluatePolicy(any());
-        when(veilarbarenaClient.hentOppfolgingsbruker(FNR)).thenReturn(new ArenaOppfolginsBrukerOppslagResult.Success(lagArenaBruker("ISERV")));
         when(tiltakshistorikkClient.harAktiveTiltaksdeltakelser(List.of(FNR))).thenReturn(false);
         when(ungdomsprogramClient.erDeltakerIUngdomsprogrammet(FNR)).thenReturn(false);
         when(aapClient.harAap(FNR.get())).thenReturn(true);
@@ -171,13 +154,6 @@ class OppfolgingControllerIntegrationTest extends IntegrationTest {
         assertEquals(avslutningStatus.getStatusCode(), HttpStatusCode.valueOf(204));
         List<OppfolgingPeriodeDTO> perioder = oppfolgingV3Controller.hentOppfolgingsperioder(new OppfolgingRequest(FNR));
         assertNull(perioder.get(0).getSluttDato());
-    }
-
-    private VeilarbArenaOppfolgingsBruker lagArenaBruker(String formidlingsgruppekode) {
-        return new VeilarbArenaOppfolgingsBruker(
-                FNR.get(), formidlingsgruppekode, null, null, null, null,
-                null, null, null, null, null, null, null, null
-        );
     }
 
     private List<OppfolgingPeriodeDTO> startOppfolging() {

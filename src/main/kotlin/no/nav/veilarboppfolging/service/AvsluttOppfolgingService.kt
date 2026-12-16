@@ -1,10 +1,13 @@
 package no.nav.veilarboppfolging.service
 
+import java.time.ZonedDateTime
+import java.util.UUID
+import kotlin.jvm.optionals.getOrNull
 import no.nav.common.client.aktoroppslag.AktorOppslagClient
 import no.nav.common.types.identer.AktorId
 import no.nav.common.types.identer.Fnr
 import no.nav.common.types.identer.NavIdent
-import no.nav.pto_schema.enums.arena.Formidlingsgruppe
+import no.nav.veilarboppfolging.arbeidssokerperiode.AktivArbeidssokerperiodeRepository
 import no.nav.veilarboppfolging.client.aap.AapClient
 import no.nav.veilarboppfolging.client.tiltakshistorikk.TiltakshistorikkClient
 import no.nav.veilarboppfolging.client.ungdomsprogram.UngdomsprogramClient
@@ -12,35 +15,35 @@ import no.nav.veilarboppfolging.domain.AvslutningStatusData
 import no.nav.veilarboppfolging.eventsLogger.BigQueryClient
 import no.nav.veilarboppfolging.kandidatForUtmelding.FjernKandidatForUtmeldingService
 import no.nav.veilarboppfolging.oppfolgingsbruker.VeilederRegistrant
-import no.nav.veilarboppfolging.oppfolgingsbruker.arena.ArenaOppfolgingService
-import no.nav.veilarboppfolging.oppfolgingsbruker.arena.ArenaOppfolgingTilstandOppslagResult
-import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.*
+import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.AdminAvregistrering
+import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.Avregistrering
+import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.AvslutningsInput
+import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.KanAvsluttesInput
+import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.KunneAvsluttes
+import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.KunneAvsluttesOverstyring
+import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.KunneAvsluttesResultat
 import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.KunneAvsluttesResultat.Companion.kanAvsluttes
+import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.KunneIkkeAvsluttes
+import no.nav.veilarboppfolging.oppfolgingsbruker.utgang.ManuellAvregistrering
 import no.nav.veilarboppfolging.oppfolgingsperioderHendelser.hendelser.OppfolgingsAvsluttetHendelseDto.Companion.of
 import no.nav.veilarboppfolging.repository.ArbeidsoppfolgingskontorRepository
 import no.nav.veilarboppfolging.repository.OppfolgingsPeriodeRepository
 import no.nav.veilarboppfolging.repository.OppfolgingsStatusRepository
 import no.nav.veilarboppfolging.repository.entity.OppfolgingEntity
 import no.nav.veilarboppfolging.repository.entity.OppfolgingsperiodeEntity
+import no.nav.veilarboppfolging.sykmeldingstatus.SisteSykmeldingstatusRepository
 import no.nav.veilarboppfolging.utils.DtoMappers
-import no.nav.veilarboppfolging.utils.EnumUtils
 import no.nav.veilarboppfolging.utils.OppfolgingsperiodeUtils
 import no.nav.veilarboppfolging.utils.SecureLog.secureLog
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
-import java.time.ZonedDateTime
-import java.util.*
-import kotlin.jvm.optionals.getOrNull
-import no.nav.veilarboppfolging.arbeidssokerperiode.AktivArbeidssokerperiodeRepository
-import no.nav.veilarboppfolging.sykmeldingstatus.SisteSykmeldingstatusRepository
 
 @Service
 class AvsluttOppfolgingService(
     val authService: AuthService,
     val oppfolgingsStatusRepository: OppfolgingsStatusRepository,
     val oppfolgingsPeriodeRepository: OppfolgingsPeriodeRepository,
-    val arenaOppfolgingService: ArenaOppfolgingService,
     val kafkaProducerService: KafkaProducerService,
     val kvpService: KvpService,
     val tiltakshistorikkClient: TiltakshistorikkClient,
@@ -113,11 +116,6 @@ class AvsluttOppfolgingService(
 
     private fun getAvslutningStatusForManuellAvslutning(fnr: Fnr): AvslutningStatusData {
         val aktorId = authService.getAktorIdOrThrow(fnr)
-        val arenaOppfolgingResult = arenaOppfolgingService.hentArenaOppfolgingTilstand(fnr)
-        val inaktiveringsDato = when (arenaOppfolgingResult) {
-            is ArenaOppfolgingTilstandOppslagResult.Fail, is ArenaOppfolgingTilstandOppslagResult.NotFound -> null
-            is ArenaOppfolgingTilstandOppslagResult.Success -> arenaOppfolgingResult.arenaOppfolgingTilstand.inaktiveringsdato
-        }
 
         val oppfolging = oppfolgingsStatusRepository.hentOppfolging(aktorId).orElse(null)
 
@@ -130,11 +128,9 @@ class AvsluttOppfolgingService(
         )
 
         return AvslutningStatusData(
-            inaktiveringsDato = inaktiveringsDato,
             kanAvslutte = kanAvsluttes is KunneAvsluttes,
             underOppfolging = kanAvsluttes.kanAvsluttesInput.erUnderOppfolging,
             underKvp = kanAvsluttes.kanAvsluttesInput.underKvp,
-            erIserv = kanAvsluttes.kanAvsluttesInput.erIservIArena,
             harAktiveTiltaksdeltakelser = kanAvsluttes.kanAvsluttesInput.harAktiveTiltaksdeltakelser,
             erDeltakerIUngdomsprogrammet = kanAvsluttes.kanAvsluttesInput.erDeltakerIUngdomsprogrammet,
             erArbeidssoeker = kanAvsluttes.kanAvsluttesInput.erArbeidssoeker,
@@ -147,10 +143,6 @@ class AvsluttOppfolgingService(
     private fun avsluttOppfolgingForBruker(kanAvsluttesResultat: AvslutningsInput) {
         val avregistrering = kanAvsluttesResultat.avregistrering
         val fnr = authService.getFnrOrThrow(avregistrering.aktorId)
-        val aktivIArena = when (kanAvsluttesResultat) {
-            is KunneAvsluttes -> !kanAvsluttesResultat.erIserv
-            is KunneAvsluttesOverstyring -> null
-        }
         val aktorId = avregistrering.aktorId
         transactor.executeWithoutResult { _ ->
             oppfolgingsPeriodeRepository.avsluttSistePeriodeOgAvsluttOppfolging(
@@ -179,10 +171,10 @@ class AvsluttOppfolgingService(
 
             // oppfolgingsperiodeEndretService.oppdaterSisteOppfolgingsperiodeV2MedAvsluttetStatus(sistePeriode); // TODO I en overgangsperiode lytter vi heller på tombstone fra ao-oppfolgingskontor
             bigQueryClient.loggAvsluttOppfolgingsperiode(
-                sistePeriode.uuid,
-                avregistrering,
-                aktivIArena,
-                aktivEllerForlengetKandidat?.type)
+                oppfolgingPeriodeId = sistePeriode.uuid,
+                avregistrering = avregistrering,
+                kandidatForUtmeldingHendelseType = aktivEllerForlengetKandidat?.type,
+            )
         }
     }
 
@@ -191,20 +183,6 @@ class AvsluttOppfolgingService(
         fnr: Fnr,
         oppfolging: OppfolgingEntity?
     ): KunneAvsluttesResultat {
-        val erIserv = when (avregistrering) {
-            is ArenaIservKanIkkeReaktiveres -> true
-            else -> {
-                val arenaOppfolingResult = arenaOppfolgingService.hentArenaOppfolgingTilstand(fnr)
-                when (arenaOppfolingResult) {
-                    is ArenaOppfolgingTilstandOppslagResult.Fail -> throw RuntimeException("Feilet under henting av arena-oppfolgingsstatus (db) med fallback til veilarbarena /oppfolgingsbruker")
-                    is ArenaOppfolgingTilstandOppslagResult.NotFound -> true.also { log.info("Finnes ikke Arena-data for bruker, tolker det som ISERV") }
-                    is ArenaOppfolgingTilstandOppslagResult.Success -> arenaOppfolingResult
-                        .let { EnumUtils.valueOf(Formidlingsgruppe::class.java, it.arenaOppfolgingTilstand.formidlingsgruppe) }
-                        .let { it == Formidlingsgruppe.ISERV }
-                }
-            }
-        }
-
         val harAktiveTiltaksdeltakelser = harAktiveTiltaksdeltakelser(fnr)
         val erDeltakerIUngdomsprogrammet = erDeltakerIUngdomsprogrammet(fnr)
         val erArbeidssoeker = erArbeidssoeker(avregistrering.aktorId)
@@ -224,7 +202,6 @@ class AvsluttOppfolgingService(
             avregistrering,
             KanAvsluttesInput(
                 erUnderOppfolging = oppfolging?.underOppfolging ?: false,
-                erIservIArena = erIserv,
                 harAktiveTiltaksdeltakelser = harAktiveTiltaksdeltakelser,
                 erDeltakerIUngdomsprogrammet = erDeltakerIUngdomsprogrammet,
                 erArbeidssoeker = erArbeidssoeker,

@@ -58,7 +58,6 @@ import no.nav.veilarboppfolging.client.veilarbarena.RegistrerIArenaError
 import no.nav.veilarboppfolging.client.veilarbarena.RegistrerIArenaSuccess
 import no.nav.veilarboppfolging.client.veilarbarena.RegistrerIkkeArbeidssokerDto
 import no.nav.veilarboppfolging.client.veilarbarena.VeilarbArenaOppfolgingsBruker
-import no.nav.veilarboppfolging.client.veilarbarena.VeilarbArenaOppfolgingsStatus
 import no.nav.veilarboppfolging.client.veilarbarena.VeilarbarenaClient
 import no.nav.veilarboppfolging.config.EnvironmentProperties
 import no.nav.veilarboppfolging.config.KafkaProperties
@@ -563,20 +562,6 @@ open class IntegrationTest {
              kanVarsles,
             reservertMotDigitalKommunikasjon
         )))
-    }
-
-    fun mockVeilarbArenaOppfolgingsStatus(fnr: Fnr, formidlingsgruppe: Formidlingsgruppe? = Formidlingsgruppe.ARBS, kanEnkeltReaktiveres: Boolean? = false, serviceGruppe: String? = "IVURD", oppfolgingsEnhet: String? = "1234", inaktiveringsDato: LocalDate? = null) {
-        `when`(veilarbarenaClient.getArenaOppfolgingsstatus(fnr)).thenReturn(
-            Optional.of(
-                VeilarbArenaOppfolgingsStatus(
-                    null,
-                    formidlingsgruppe?.name,
-                    serviceGruppe,
-                    oppfolgingsEnhet,
-                    inaktiveringsDato,
-                    kanEnkeltReaktiveres
-                )
-            ))
     }
 
     fun mockVeilarbArenaOppfolgingsBruker(
