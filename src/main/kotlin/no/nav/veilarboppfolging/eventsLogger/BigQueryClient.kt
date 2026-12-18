@@ -1,7 +1,5 @@
 package no.nav.veilarboppfolging.eventsLogger
 
-import com.google.cloud.bigquery.BigQuery
-import com.google.cloud.bigquery.InsertAllRequest
 import com.google.cloud.bigquery.TableId
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -36,20 +34,19 @@ interface BigQueryClient {
     fun loggForlengelseHendelse(hendelse: ForlengelseOpprettetEllerEndretHendelse, forrigeHendelseType: KandidatForUtmeldingHendelseType)
 }
 
-class BigQueryClientImplementation(private val bigQuery: BigQuery): BigQueryClient {
+class BigQueryClientImplementation(private val outboxRepository: BigQueryOutboxRepository): BigQueryClient {
+    companion object {
+        const val DATASET_NAME = "oppfolging_metrikker"
+    }
+
     val OPPFOLGING_EVENTS = "OPPFOLGINGSPERIODE_EVENTS"
     val KANDIDATER_FOR_UTMELDING_METRIKKER = "KANDIDATER_FOR_UTMELDING_METRIKKER"
     val UNDER18_EVENTS = "UNDER18_EVENTS"
-    val DATASET_NAME = "oppfolging_metrikker"
     val kandidatForlengetHendelserTabellNavn = "KANDIDAT_FORLENGET_HENDELSER"
     val oppfolgingsperiodeEventsTable = TableId.of(DATASET_NAME, OPPFOLGING_EVENTS)
     val kandidaterForUtmeldingMetrikkerTable = TableId.of(DATASET_NAME, KANDIDATER_FOR_UTMELDING_METRIKKER)
     val under18EventsTable = TableId.of(DATASET_NAME, UNDER18_EVENTS)
     val forlengelseMetrikkerTable = TableId.of(DATASET_NAME, kandidatForlengetHendelserTabellNavn)
-
-    private fun TableId.insertRequest(row: Map<String, Any?>): InsertAllRequest {
-        return InsertAllRequest.newBuilder(this).addRow(row).build()
-    }
 
     val log = LoggerFactory.getLogger(this.javaClass)
 
@@ -127,19 +124,8 @@ class BigQueryClientImplementation(private val bigQuery: BigQuery): BigQueryClie
 
     private fun insertIntoOppfolgingEvents(table: TableId, getRow: () -> Map<String, Any?>?) {
         runCatching {
-            val row = getRow()
-            if (row == null) return
-            val insertRequest = table.insertRequest(row)
-            insertWhileToleratingErrors(insertRequest)
+            getRow()?.let { outboxRepository.lagre(table.table, it) }
         }
-            .onFailure { log.warn("Kunne ikke lage start event i bigquery", it) }
-    }
-
-    private fun insertWhileToleratingErrors(insertRequest: InsertAllRequest) {
-        val response = bigQuery.insertAll(insertRequest)
-        val errors = response.insertErrors
-        if (errors.isNotEmpty()) {
-            log.error("Error inserting bigquery rows: $errors")
-        }
+            .onFailure { log.error("Kunne ikke legge BigQuery-rad for ${table.table} i outbox", it) }
     }
 }
