@@ -31,7 +31,8 @@ public class DbTestUtils {
             "kandidater_for_utmelding_hendelser",
             "kandidater_for_utmelding",
             "aktive_arbeidssokerperioder",
-            "veileder_tilordninger"
+            "veileder_tilordninger",
+            "bigquery_outbox"
             );
 
     public static void cleanupTestDb() {

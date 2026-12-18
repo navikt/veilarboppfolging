@@ -6,7 +6,6 @@ import no.nav.common.client.aktoroppslag.AktorOppslagClient
 import no.nav.common.types.identer.AktorId
 import no.nav.common.types.identer.Fnr
 import no.nav.veilarboppfolging.client.oppgave.OppgaveClient
-import no.nav.veilarboppfolging.client.oppgave.OppgaveClientTest
 import no.nav.veilarboppfolging.client.oppgave.finnFristForFerdigstillingAvOppgave
 import no.nav.veilarboppfolging.client.pdl.ForenkletFolkeregisterStatus
 import no.nav.veilarboppfolging.client.pdl.FregStatusOgStatsborgerskap
