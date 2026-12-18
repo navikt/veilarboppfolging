@@ -46,6 +46,7 @@ class BigQueryOutboxCron(
             }
 
         val (feilet, ok) = rader.withIndex().partition { insertErrors.containsKey(it.index.toLong()) }
+        log.info("Har sendt ${rader.size} rader for tabell $tableName til BigQuery. Ok: ${ok.size}, feilet: ${feilet.size}.")
         outboxRepository.slett(ok.map { it.value.id })
         feilet.forEach { (index, rad) ->
             val feilmelding = insertErrors[index.toLong()].toString()
