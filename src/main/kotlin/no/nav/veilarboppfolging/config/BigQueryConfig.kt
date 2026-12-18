@@ -32,7 +32,7 @@ open class BigQueryConfig(@Value("\${app.gcp.projectId}") val projectId: String)
 
     @Bean
     @DependsOn("bigQueryMigrator")
-    open fun bigQueryOutboxProcessor(
+    open fun bigQueryOutboxCron(
         leaderElectionClient: LeaderElectionClient,
         outboxRepository: BigQueryOutboxRepository,
         bigQuery: BigQuery,
