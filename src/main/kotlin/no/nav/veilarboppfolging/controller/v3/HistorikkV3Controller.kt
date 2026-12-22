@@ -18,6 +18,7 @@ class HistorikkV3Controller(
     @PostMapping("/hent-instillingshistorikk")
     fun hentInnstillingsHistorikk(@RequestBody historikkRequest: HistorikkRequest): List<HistorikkHendelse> {
         authService.skalVereInternBruker()
+        authService.sjekkLesetilgangMedFnr(historikkRequest.fnr)
         return historikkService.hentInstillingsHistorikk(historikkRequest.fnr)
     }
 }
