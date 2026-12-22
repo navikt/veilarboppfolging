@@ -982,6 +982,22 @@ class GraphqlControllerTest: IntegrationTest() {
     }
 
     @Test
+    fun `intern veileder skal ikke kunne hente kanStarteOppfolgingEkstern selv med lesetilgang til brukeren`() {
+        val (fnr, aktorId) = defaultBruker()
+        val veilederUuid = UUID.randomUUID()
+        mockInternBrukerAuthOk(veilederUuid, aktorId, fnr)
+        // mockPoaoTilgangHarTilgangTilBruker(veilederUuid, fnr, Decision.Permit)
+
+        val result = tester.documentName("kanStarteOppfolgingEkstern").variable("fnr", fnr.get()).execute()
+
+        result.errors().expect {
+            it.path == "oppfolging.kanStarteOppfolgingEkstern" &&
+                it.message == "Ikke tilgang til kanStarteOppfolgingEkstern: Interne har ikke tilgang"
+        }.verify()
+        result.path("oppfolging.kanStarteOppfolgingEkstern").valueIsNull()
+    }
+
+    @Test
     fun `eksternbruker skal kunne spørre om kanStarteOppfolgingEkstern`() {
         val (fnr, _) = defaultBruker()
         mockEksternBrukerAuthOk(fnr)
