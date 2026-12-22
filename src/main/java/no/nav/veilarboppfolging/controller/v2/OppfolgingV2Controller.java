@@ -2,6 +2,7 @@ package no.nav.veilarboppfolging.controller.v2;
 
 import no.nav.common.types.identer.AktorId;
 import no.nav.common.types.identer.Fnr;
+import no.nav.common.types.identer.NavIdent;
 import no.nav.veilarboppfolging.BadRequestException;
 import no.nav.veilarboppfolging.controller.v2.request.AvsluttOppfolgingV2Request;
 import no.nav.veilarboppfolging.controller.v2.response.UnderOppfolgingV2Response;
@@ -57,7 +58,7 @@ public class OppfolgingV2Controller {
     @PostMapping("/avslutt")
     public ResponseEntity<?> avsluttOppfolging(@RequestBody AvsluttOppfolgingV2Request request) {
         authService.skalVereInternBruker();
-        var navIdent = request.getVeilederId();
+        var navIdent = NavIdent.of(authService.getInnloggetVeilederIdent());
         var aktorId = authService.getAktorIdOrThrow(request.getFnr());
         var avregistrering = new ManuellAvregistrering(aktorId, new VeilederRegistrant(navIdent), request.getBegrunnelse());
         avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(avregistrering);
