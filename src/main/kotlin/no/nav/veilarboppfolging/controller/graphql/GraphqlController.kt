@@ -204,8 +204,8 @@ class GraphqlController(
     }
 
     @QueryMapping
-    fun oppfolging(@Argument fnr: String?): DataFetcherResult<OppfolgingDto> {
-        val tilgangResult = sjekkTilgang(fnr, AlleHarTilgang(AuthService.SikkerthetsNivå.Nivå4))
+    fun oppfolging(@Argument fnr: String?, environment: DataFetchingEnvironment): DataFetcherResult<OppfolgingDto> {
+        val tilgangResult = sjekkTilgang(fnr, AlleHarTilgang(AuthService.SikkerthetsNivå.Nivå3))
         val eksternBrukerId = fnrFraContext(fnr)
 
         val dataFetchResult = DataFetcherResult.newResult<OppfolgingDto>()
@@ -343,15 +343,23 @@ class GraphqlController(
                         else
                             HarTilgang(Fnr.of(authService.innloggetBrukerIdent))
                     }
+                    InterneHarIkkeTilgang -> HarTilgang(Fnr.of(authService.innloggetBrukerIdent))
                     EksterneHarIkkeTilgang -> HarIkkeTilgang("Eksternbrukere har ikke tilgang til dette API-et")
                 }
             }
             UserRole.INTERN -> {
-                val fnr = eksternBrukerId.getFnr()
-                val isAllowed = authService.evaluerNavAnsattTilgangTilBruker(fnr, TilgangType.LESE)
-                when (isAllowed) {
-                    is Decision.Deny -> HarIkkeTilgang("Veileder har ikke tilgang til bruker")
-                    Decision.Permit -> HarTilgang(eksternBrukerId)
+                when (tilgang) {
+                    is AlleHarTilgang,
+                    EksterneHarIkkeTilgang -> {
+                        val fnr = eksternBrukerId.getFnr()
+                        val isAllowed = authService.evaluerNavAnsattTilgangTilBruker(fnr, TilgangType.LESE)
+                        when (isAllowed) {
+                            is Decision.Deny -> HarIkkeTilgang("Veileder har ikke tilgang til bruker")
+                            Decision.Permit -> HarTilgang(eksternBrukerId)
+                            null -> HarIkkeTilgang("fikk null fra poao-tilgang")
+                        }
+                    }
+                    InterneHarIkkeTilgang -> HarIkkeTilgang("Interne har ikke tilgang")
                 }
             }
             UserRole.SYSTEM -> HarTilgang(eksternBrukerId)
@@ -419,7 +427,10 @@ class GraphqlController(
     }
 
     @SchemaMapping(typeName = "OppfolgingDto", field = "kanStarteOppfolgingEkstern")
-    fun kanStarteOppfolgingEkstern(oppfolgingDto: OppfolgingDto, @LocalContextValue erUnderOppfolging: Boolean, @LocalContextValue fnr: Fnr): KanStarteOppfolgingEksterneDto? {
+    fun kanStarteOppfolgingEkstern(oppfolgingDto: OppfolgingDto, @LocalContextValue erUnderOppfolging: Boolean, @LocalContextValue fnr: Fnr, environment: DataFetchingEnvironment): DataFetcherResult<KanStarteOppfolgingEksterneDto?> {
+        val resultat = sjekkTilgang(fnr.get(), InterneHarIkkeTilgang)
+        if (resultat is HarIkkeTilgang)
+            return resultat.toDataFetcherErrorResult("kanStarteOppfolgingEkstern", environment)
         val gyldigOppfolging = lazy {
             ErBrukerUnderOppfolging.evaluate(erUnderOppfolging)
         }
@@ -427,6 +438,7 @@ class GraphqlController(
         val brukerErUnder18 = lazy { folkeregisterstatus.value.under18 }
         val gyldigFregStatus = lazy { folkeregisterstatus.value.toKanStarteOppfolging() }
         return sjekkKanStarteOppfolgingPaBrukerForEksterne(gyldigOppfolging, gyldigFregStatus, brukerErUnder18)
+            .let { DataFetcherResult.newResult(it).build() }
     }
 
     @SchemaMapping(typeName = "BrukerStatusDto", field = "manuell")
@@ -679,6 +691,7 @@ private fun KvpPeriodeEntity.toKvpPeriodeDto() = KvpPeriodeDto(
 sealed class Tilgang
 class AlleHarTilgang(var `påkrevdEksternbrukerInnloggingsNivå`: AuthService.SikkerthetsNivå): Tilgang()
 object EksterneHarIkkeTilgang: Tilgang()
+object InterneHarIkkeTilgang: Tilgang()
 
 sealed class TilgangsSjekkResultat
 class HarTilgang(val eksternBrukerId: EksternBrukerId): TilgangsSjekkResultat()
