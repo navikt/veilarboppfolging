@@ -690,7 +690,6 @@ class GraphqlControllerTest: IntegrationTest() {
         val enhet = EnhetId("1212")
         val (fnr, aktorId) = defaultBruker()
         mockPoaoAdminInternBrukerAuth(veilederUuid, veilederNavIdent, aktorId, fnr)
-        mockArenaHentOppfolgingsTilstand(fnr)
         val periodeId = setBrukerUnderOppfolging(aktorId, fnr)
         setAoKontor(fnr, aktorId, enhet.get())
         mockPoaoTilgangHarTilgangTilBruker(veilederUuid, fnr, Decision.Permit, tilgangType = TilgangType.SKRIVE)
@@ -726,7 +725,6 @@ class GraphqlControllerTest: IntegrationTest() {
         val veilederUuid = UUID.randomUUID()
         val veilederNavIdent = NavIdent("A123123")
         mockPoaoAdminInternBrukerAuth(veilederUuid, veilederNavIdent, aktorId, fnr)
-        mockArenaHentOppfolgingsTilstand(fnr)
         val periodeId = setBrukerUnderOppfolging(aktorId, fnr)
         setAoKontor(fnr, aktorId, enhet.get())
 
@@ -1085,7 +1083,6 @@ class GraphqlControllerTest: IntegrationTest() {
         val veilederUuid = UUID.randomUUID()
         mockInternBrukerAuthOk(veilederUuid, aktorId, fnr)
         mockPoaoTilgangHarTilgangTilBruker(veilederUuid, fnr, Decision.Permit)
-        mockVeilarbArenaOppfolgingsBruker(fnr, Formidlingsgruppe.ISERV)
         setBrukerUnderOppfolging(aktorId, fnr)
         val oppfolgingsperiode = hentOppfolgingsperioder(fnr).first { it.sluttDato == null }
         lagreKandidatForUtmelding(fnr, oppfolgingsperiode.uuid)
@@ -1104,7 +1101,6 @@ class GraphqlControllerTest: IntegrationTest() {
         val veilederUuid = UUID.randomUUID()
         mockInternBrukerAuthOk(veilederUuid, aktorId, fnr)
         mockPoaoTilgangHarTilgangTilBruker(veilederUuid, fnr, Decision.Permit)
-        mockVeilarbArenaOppfolgingsBruker(fnr, Formidlingsgruppe.ISERV)
         setBrukerUnderOppfolging(aktorId, fnr)
 
         /* Query is hidden in test/resources/graphl-test :) */
@@ -1121,7 +1117,6 @@ class GraphqlControllerTest: IntegrationTest() {
         mockPoaoTilgangHarTilgangTilEnhet(veilederUuid, enhetId)
         mockInternBrukerAuthOk(veilederUuid, aktorId, fnr)
         mockPoaoTilgangHarTilgangTilBruker(veilederUuid, fnr, Decision.Permit)
-        mockVeilarbArenaOppfolgingsBruker(fnr, Formidlingsgruppe.ISERV)
         setBrukerUnderOppfolging(aktorId, fnr)
         setLocalArenaOppfolging(aktorId, Formidlingsgruppe.ARBS)
         setAoKontor(fnr, aktorId, enhetId.get())
@@ -1159,7 +1154,6 @@ class GraphqlControllerTest: IntegrationTest() {
         mockPoaoTilgangHarTilgangTilEnhet(veilederUuid, enhetId)
         mockInternBrukerAuthOk(veilederUuid, aktorId, fnr)
         mockPoaoTilgangHarTilgangTilBruker(veilederUuid, fnr, Decision.Permit)
-        mockVeilarbArenaOppfolgingsBruker(fnr, Formidlingsgruppe.ISERV)
         setBrukerUnderOppfolging(aktorId, fnr)
         setLocalArenaOppfolging(aktorId, Formidlingsgruppe.ARBS)
         setAoKontor(fnr, aktorId, enhetId.get())
@@ -1189,7 +1183,6 @@ class GraphqlControllerTest: IntegrationTest() {
         mockPoaoTilgangHarTilgangTilEnhet(veilederUuid, enhetId)
         mockInternBrukerAuthOk(veilederUuid, aktorId, fnr)
         mockPoaoTilgangHarTilgangTilBruker(veilederUuid, fnr, Decision.Permit)
-        mockVeilarbArenaOppfolgingsBruker(fnr, Formidlingsgruppe.ISERV)
         setBrukerUnderOppfolging(aktorId, fnr)
         setLocalArenaOppfolging(aktorId, Formidlingsgruppe.ARBS)
         setAoKontor(fnr, aktorId, enhetId.get())

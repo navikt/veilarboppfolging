@@ -160,11 +160,6 @@ class KandidatForUtmeldingFlytTest(
         mockSytemBrukerAuthOk(aktorId, fnr)
         val arbeidsoekerPeriodeStartet = LocalDateTime.of(2024, 10, 1, 23, 59)
         val ISERV_FRA_DATO = LocalDate.of(2024, 10, 2)
-        mockVeilarbArenaOppfolgingsBruker(
-            fnr,
-            Formidlingsgruppe.ISERV,
-            iservFraDato = ISERV_FRA_DATO.atStartOfDay(ZoneId.systemDefault())
-        )
         mockTiltakshistorikk(fnr, harAktiveDeltakelser = false)
         mockUngdomsprogram(fnr, erDeltaker = false)
         mockAap(fnr, harAap = false)
@@ -184,11 +179,6 @@ class KandidatForUtmeldingFlytTest(
         mockIdents(fnr, aktorId)
         mockSytemBrukerAuthOk(aktorId, fnr)
         val ISERV_FRA_DATO = LocalDate.of(2024, 10, 2)
-        mockVeilarbArenaOppfolgingsBruker(
-            fnr,
-            Formidlingsgruppe.ISERV,
-            iservFraDato = ISERV_FRA_DATO.atStartOfDay(ZoneId.systemDefault())
-        )
         mockTiltakshistorikk(fnr, harAktiveDeltakelser = false)
         mockUngdomsprogram(fnr, erDeltaker = false)
         mockAap(fnr, harAap = false)
@@ -205,7 +195,6 @@ class KandidatForUtmeldingFlytTest(
         val fnr = randomFnr()
         val aktorId = randomAktorId()
         mockIdents(fnr, aktorId)
-        mockVeilarbArenaOppfolgingsBruker(fnr, Formidlingsgruppe.ISERV)
         startOppfolgingSomArbeidsoker(aktorId, fnr)
         val oppfolgingsperiodeUuid = oppfolgingService.hentGjeldendeOppfolgingsperiode(fnr).get().uuid
         kandidatForUtmeldingRepository.lagreKandidat(
@@ -232,7 +221,6 @@ class KandidatForUtmeldingFlytTest(
         val fnr = randomFnr()
         val aktorId = randomAktorId()
         mockIdents(fnr, aktorId)
-        mockVeilarbArenaOppfolgingsBruker(fnr, Formidlingsgruppe.ISERV)
         startOppfolgingSomArbeidsoker(aktorId, fnr)
         val oppfolgingsperiodeUuid = oppfolgingService.hentGjeldendeOppfolgingsperiode(fnr).get().uuid
         kandidatForUtmeldingRepository.lagreKandidatSomIkkeKunneAvsluttesOgHendelse(
@@ -256,7 +244,6 @@ class KandidatForUtmeldingFlytTest(
         val fnr = randomFnr()
         val aktorId = randomAktorId()
         mockIdents(fnr, aktorId)
-        mockVeilarbArenaOppfolgingsBruker(fnr, Formidlingsgruppe.ISERV)
         startOppfolgingSomArbeidsoker(aktorId, fnr)
         val oppfolgingsperiodeUuid = oppfolgingService.hentGjeldendeOppfolgingsperiode(fnr).get().uuid
         kandidatForUtmeldingRepository.lagreKandidat(
@@ -284,7 +271,6 @@ class KandidatForUtmeldingFlytTest(
         val fnr = randomFnr()
         val aktorId = randomAktorId()
         mockIdents(fnr, aktorId)
-        mockVeilarbArenaOppfolgingsBruker(fnr, Formidlingsgruppe.ISERV)
         startOppfolgingSomArbeidsoker(aktorId, fnr)
         val oppfolgingsperiodeUuid = oppfolgingService.hentGjeldendeOppfolgingsperiode(fnr).get().uuid
         kandidatForUtmeldingRepository.lagreKandidat(
