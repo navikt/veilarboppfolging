@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static no.nav.common.auth.Constants.AAD_NAV_IDENT_CLAIM;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.*;
@@ -81,7 +82,7 @@ class OppfolgingControllerIntegrationTest extends IntegrationTest {
         oppfolgingV2Controller.avsluttOppfolging(dto);
         var perioder = oppfolgingsPeriodeRepository.hentOppfolgingsperioder(AKTOR_ID);
         assertEquals(1, perioder.size());
-        assertEquals(navIdent.get(), perioder.getFirst().getAvsluttetAv());
+        assertEquals("Z999999", perioder.getFirst().getAvsluttetAv());
         assertEquals(begrunnelse, perioder.getFirst().getBegrunnelse());
     }
 
@@ -190,7 +191,7 @@ class OppfolgingControllerIntegrationTest extends IntegrationTest {
 
         String token = "token";
         when(authContextHolder.getIdTokenString()).thenReturn(Optional.of(token));
-        when(authContextHolder.getUid()).thenReturn(Optional.of(veilederUUID.toString()));
+        when(authContextHolder.getUid()).thenReturn(Optional.of(veilederIdent));
         when(authContextHolder.erSystemBruker()).thenReturn(false);
         when(authContextHolder.erInternBruker()).thenReturn(true);
         when(authContextHolder.erEksternBruker()).thenReturn(false);
