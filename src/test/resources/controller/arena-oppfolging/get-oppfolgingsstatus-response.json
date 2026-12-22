@@ -3,8 +3,8 @@
     "navn": "NAV Testheim",
     "enhetId": "1234"
   },
-  "veilederId": "Z12345",
-  "formidlingsgruppe": "ARBS",
-  "servicegruppe": "BKART",
-  "hovedmaalkode": "BEHOLDEA"
+  "veilederId": null,
+  "formidlingsgruppe": null,
+  "servicegruppe": null,
+  "hovedmaalkode": null
 }

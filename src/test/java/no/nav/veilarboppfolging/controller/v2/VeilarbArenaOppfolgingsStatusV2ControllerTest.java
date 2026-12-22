@@ -1,11 +1,15 @@
 package no.nav.veilarboppfolging.controller.v2;
 
+import no.nav.common.client.aktoroppslag.AktorOppslagClient;
+import no.nav.common.client.norg2.Enhet;
+import no.nav.common.client.norg2.Norg2Client;
 import no.nav.common.json.JsonUtils;
+import no.nav.common.types.identer.AktorId;
+import no.nav.common.types.identer.EnhetId;
 import no.nav.common.types.identer.Fnr;
 import no.nav.veilarboppfolging.controller.v2.request.ArenaOppfolgingRequest;
 import no.nav.veilarboppfolging.oppfolgingsbruker.arena.ArenaOppfolgingService;
-import no.nav.veilarboppfolging.oppfolgingsbruker.arena.GetOppfolginsstatusSuccess;
-import no.nav.veilarboppfolging.oppfolgingsbruker.arena.OppfolgingEnhetMedVeilederResponse;
+import no.nav.veilarboppfolging.repository.ArbeidsoppfolgingskontorRepository;
 import no.nav.veilarboppfolging.service.AuthService;
 import no.nav.veilarboppfolging.test.TestUtils;
 import org.junit.jupiter.api.Test;
@@ -32,18 +36,19 @@ public class VeilarbArenaOppfolgingsStatusV2ControllerTest {
     @MockitoBean
     private AuthService authService;
 
+    @MockitoBean
+    private Norg2Client norg2Client;
+
+    @MockitoBean
+    private AktorOppslagClient aktorOppslagClient;
+
+    @MockitoBean
+    private ArbeidsoppfolgingskontorRepository arbeidsoppfolgingskontorRepository;
+
     @Test
     public void getOppfolgingsstatus__should_check_authorization() throws Exception {
         Fnr fnr = Fnr.of("123456");
         ArenaOppfolgingRequest arenaOppfolgingRequest = new ArenaOppfolgingRequest(fnr);
-
-        when(arenaOppfolgingService.hentArenaOppfolginsstatusMedHovedmaal(any())).thenReturn(new GetOppfolginsstatusSuccess(new OppfolgingEnhetMedVeilederResponse(
-                new OppfolgingEnhetMedVeilederResponse.Oppfolgingsenhet("asdas", "asdsa"),
-                "asdas",
-                "asdas",
-                "asdasd",
-                "asdasd"
-        )));
 
         mockMvc.perform(post("/api/v2/person/hent-oppfolgingsstatus")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -54,18 +59,10 @@ public class VeilarbArenaOppfolgingsStatusV2ControllerTest {
 
     @Test
     public void getOppfolgingsstatus__should_return_correct_data_and_status_code() throws Exception {
-        Fnr fnr = Fnr.of("123456");
-        OppfolgingEnhetMedVeilederResponse response = new OppfolgingEnhetMedVeilederResponse(
-                new OppfolgingEnhetMedVeilederResponse.Oppfolgingsenhet("NAV Testheim", "1234"),
-                "Z12345",
-                "ARBS",
-                "BKART",
-                "BEHOLDEA"
-        );
-
+        when(arbeidsoppfolgingskontorRepository.hentEnhet(any(AktorId.class))).thenReturn(EnhetId.of("1234"));
+        when(aktorOppslagClient.hentAktorId(any())).thenReturn(AktorId.of("12345678901"));
+        when(norg2Client.hentEnhet(any())).thenReturn(new Enhet().setNavn("NAV Testheim").setEnhetId(1234));
         String json = TestUtils.readTestResourceFile("controller/arena-oppfolging/get-oppfolgingsstatus-response.json");
-
-        when(arenaOppfolgingService.hentArenaOppfolginsstatusMedHovedmaal(fnr)).thenReturn(new GetOppfolginsstatusSuccess(response));
 
         mockMvc.perform(post("/api/v2/person/hent-oppfolgingsstatus")
                         .contentType(MediaType.APPLICATION_JSON)
