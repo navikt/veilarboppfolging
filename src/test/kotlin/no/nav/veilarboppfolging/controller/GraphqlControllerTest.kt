@@ -986,7 +986,7 @@ class GraphqlControllerTest: IntegrationTest() {
         val (fnr, aktorId) = defaultBruker()
         val veilederUuid = UUID.randomUUID()
         mockInternBrukerAuthOk(veilederUuid, aktorId, fnr)
-        // mockPoaoTilgangHarTilgangTilBruker(veilederUuid, fnr, Decision.Permit)
+        mockPoaoTilgangHarTilgangTilBruker(veilederUuid, fnr, Decision.Permit)
 
         val result = tester.documentName("kanStarteOppfolgingEkstern").variable("fnr", fnr.get()).execute()
 
