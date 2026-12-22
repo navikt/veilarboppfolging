@@ -61,7 +61,6 @@ public class VeilarbArenaOppfolgingsStatusV2ControllerTest {
     public void getOppfolgingsstatus__should_return_correct_data_and_status_code() throws Exception {
         when(arbeidsoppfolgingskontorRepository.hentEnhet(any(AktorId.class))).thenReturn(EnhetId.of("1234"));
         when(aktorOppslagClient.hentAktorId(any())).thenReturn(AktorId.of("12345678901"));
-        when(norg2Client.hentEnhet(any())).thenReturn(new Enhet().setNavn("NAV Testheim").setEnhetId(1234));
         String json = TestUtils.readTestResourceFile("controller/arena-oppfolging/get-oppfolgingsstatus-response.json");
 
         mockMvc.perform(post("/api/v2/person/hent-oppfolgingsstatus")

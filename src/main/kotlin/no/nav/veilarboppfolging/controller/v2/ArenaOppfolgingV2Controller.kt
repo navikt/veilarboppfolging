@@ -23,7 +23,6 @@ class ArenaOppfolgingV2Controller(
     val authService: AuthService,
     val arbeidsoppfolgingskontorRepository: ArbeidsoppfolgingskontorRepository,
     val aktorOppslagClient: AktorOppslagClient,
-    val norg2Client: Norg2Client
 ) {
     val log = LoggerFactory.getLogger(ArenaOppfolgingV2Controller::class.java)
 
@@ -37,16 +36,15 @@ class ArenaOppfolgingV2Controller(
         val aktorId = aktorOppslagClient.hentAktorId(fnr)
         return runCatching {
             arbeidsoppfolgingskontorRepository.hentEnhet(aktorId)
-                ?.let { norg2Client.hentEnhet(it.get()) }
                 ?.let {
                     OppfolgingEnhetMedVeilederResponse(
-                        OppfolgingEnhetMedVeilederResponse.Oppfolgingsenhet(it.navn, it.enhetId.toString()),
+                        OppfolgingEnhetMedVeilederResponse.Oppfolgingsenhet(null, it.get()),
                         null,null,null, null
                     )
                 } ?: OppfolgingEnhetMedVeilederResponse(null, null, null, null, null)
         }
             .getOrElse {
-                log.error("Kunne ikke slå opp enhet i norg", it)
+                log.error("Kunne ikke hente ao-kontor", it)
                 throw ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR)
             }
     }

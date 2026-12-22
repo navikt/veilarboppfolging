@@ -18,7 +18,7 @@ data class OppfolgingEnhetMedVeilederResponse(
      val hovedmaalkode: String?,
 ) {
     data class Oppfolgingsenhet(
-        val navn: String,
+        val navn: String?,
         val enhetId: String,
     )
 }
