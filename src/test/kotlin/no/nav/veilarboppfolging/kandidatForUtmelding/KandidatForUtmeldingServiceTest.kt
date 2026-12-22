@@ -82,7 +82,6 @@ class KandidatForUtmeldingServiceTest : IntegrationTest() {
     @Test
     fun `lagreKandidatForUtmelding lagrer ikke kandidat i databasen når bruker ikke er under oppfølging`() {
         mockSytemBrukerAuthOk(AKTOR_ID, FNR)
-        mockVeilarbArenaOppfolgingsBruker(FNR, Formidlingsgruppe.ARBS)
         mockTiltakshistorikk(FNR, harAktiveDeltakelser = false)
         mockUngdomsprogram(FNR, erDeltaker = false)
         mockAap(FNR, harAap = false)

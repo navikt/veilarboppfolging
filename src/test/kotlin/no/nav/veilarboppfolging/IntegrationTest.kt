@@ -52,12 +52,10 @@ import no.nav.veilarboppfolging.client.pdl.GeografiskTilknytningNr
 import no.nav.veilarboppfolging.client.pdl.PdlFolkeregisterStatusClient
 import no.nav.veilarboppfolging.client.tiltakshistorikk.TiltakshistorikkClient
 import no.nav.veilarboppfolging.client.ungdomsprogram.UngdomsprogramClient
-import no.nav.veilarboppfolging.client.veilarbarena.ArenaOppfolginsBrukerOppslagResult
 import no.nav.veilarboppfolging.client.veilarbarena.ArenaRegistreringResultat
 import no.nav.veilarboppfolging.client.veilarbarena.RegistrerIArenaError
 import no.nav.veilarboppfolging.client.veilarbarena.RegistrerIArenaSuccess
 import no.nav.veilarboppfolging.client.veilarbarena.RegistrerIkkeArbeidssokerDto
-import no.nav.veilarboppfolging.client.veilarbarena.VeilarbArenaOppfolgingsBruker
 import no.nav.veilarboppfolging.client.veilarbarena.VeilarbarenaClient
 import no.nav.veilarboppfolging.config.EnvironmentProperties
 import no.nav.veilarboppfolging.config.KafkaProperties
@@ -564,34 +562,6 @@ open class IntegrationTest {
         )))
     }
 
-    fun mockVeilarbArenaOppfolgingsBruker(
-        fnr: Fnr,
-        formidlingsgruppe: Formidlingsgruppe? = Formidlingsgruppe.ARBS,
-        kvalifiseringsgruppe: Kvalifiseringsgruppe = Kvalifiseringsgruppe.BATT,
-        oppfolgingsEnhet: String? = "1234",
-        iservFraDato: ZonedDateTime = ZonedDateTime.now()) {
-        `when`(veilarbarenaClient.hentOppfolgingsbruker(fnr)).thenReturn(
-            ArenaOppfolginsBrukerOppslagResult.Success(
-                VeilarbArenaOppfolgingsBruker(
-                    fnr.get(),
-                    formidlingsgruppe?.name,
-                    iservFraDato,
-                    oppfolgingsEnhet,
-                    kvalifiseringsgruppe.name,
-                    null,
-                    "BEHOLDEA",
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                )
-            )
-        )
-    }
-
     fun mockArenaOppfolgingServiceRegistrerIkkeArbeidssoker(fnr: Fnr) {
         `when`(arenaOppfolgingService.registrerIkkeArbeidssoker(fnr)).thenReturn(
             RegistrerIArenaSuccess(
@@ -608,29 +578,6 @@ open class IntegrationTest {
             RegistrerIArenaError(
                 "Teknisk feil ved registrering av bruker i Arena",
                 RuntimeException("Teknisk feil ved registrering av bruker i Arena")
-            )
-        )
-    }
-
-    fun mockArenaHentOppfolgingsTilstand(fnr: Fnr) {
-        `when`(veilarbarenaClient.hentOppfolgingsbruker(fnr)).thenReturn(
-            ArenaOppfolginsBrukerOppslagResult.Success(
-                VeilarbArenaOppfolgingsBruker(
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                )
             )
         )
     }

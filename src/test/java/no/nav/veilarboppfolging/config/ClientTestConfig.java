@@ -90,14 +90,6 @@ public class ClientTestConfig {
     @Bean
     public VeilarbarenaClient veilarbarenaClient() {
         return new VeilarbarenaClient() {
-            @Override
-            public ArenaOppfolginsBrukerOppslagResult hentOppfolgingsbruker(Fnr fnr) {
-                return new ArenaOppfolginsBrukerOppslagResult.Success(
-                        new VeilarbArenaOppfolgingsBruker(
-                                fnr.get(), null, null, null, null, null, null, null, null, null, null, null, null, null
-                        )
-                );
-            }
 
             @Override
             public RegistrerIArenaResult registrerIkkeArbeidsoker(Fnr fnr) {

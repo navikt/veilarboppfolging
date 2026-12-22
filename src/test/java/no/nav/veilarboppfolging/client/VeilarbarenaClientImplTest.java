@@ -10,24 +10,16 @@ import org.junit.Test;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static no.nav.common.json.JsonUtils.toJson;
-import static no.nav.common.rest.client.RestUtils.MEDIA_TYPE_JSON;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static org.springframework.http.HttpHeaders.CONTENT_TYPE;
 
 public class VeilarbarenaClientImplTest {
 
     private static final Fnr MOCK_FNR = Fnr.of("1234");
-    private static final String MOCK_ENHET_ID = "1331";
-    private static final String MOCK_FORMIDLINGSGRUPPE = "ARBS";
-    private static final String MOCK_RETTIGHETSGRUPPE = "rettighetsgruppe";
-    private static final String MOCK_KVALIFISERINGSGRUPPE = "kvalifiseringsgruppe";
     String apiScope = "api://local.pto.veilarbarena/.default";
-
-    private static final String MOCK_HOVEDMAAL = "beholde arbeid";
 
     private final AuthService authServiceMock = mock(AuthService.class);
 
@@ -38,64 +30,6 @@ public class VeilarbarenaClientImplTest {
     public void setup() {
         when(authServiceMock.getMachineTokenForTjeneste(anyString())).thenReturn("token here");
         System.setProperty("NAIS_CLUSTER_NAME", "dev-fss");
-    }
-
-    @Test
-    public void skalMappeTilOppfolgingsbrukerV2() {
-        String apiUrl = "http://localhost:" + wireMockRule.port();
-        VeilarbarenaClientImpl veilarbarenaClient = new VeilarbarenaClientImpl(apiUrl, apiScope, authServiceMock);
-
-        givenThat(post(urlEqualTo("/veilarbarena/api/v4/hent-oppfolgingsbruker")).withRequestBody(equalToJson("{\"fnr\":\""+MOCK_FNR+"\"}"))
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader(CONTENT_TYPE, MEDIA_TYPE_JSON.toString())
-                        .withBody(toJson(arenaOppfolgingsBrukerResponse())))
-        );
-
-        VeilarbArenaOppfolgingsBruker arenaOppfolgingsbruker = ((ArenaOppfolginsBrukerOppslagResult.Success) veilarbarenaClient.hentOppfolgingsbruker(MOCK_FNR)).getOppfolgingsBruker();
-
-        assertThat(arenaOppfolgingsbruker.fodselsnr()).isEqualTo("1234");
-        assertThat(arenaOppfolgingsbruker.formidlingsgruppekode()).isEqualTo(MOCK_FORMIDLINGSGRUPPE);
-        assertThat(arenaOppfolgingsbruker.rettighetsgruppekode()).isEqualTo(MOCK_RETTIGHETSGRUPPE);
-        assertThat(arenaOppfolgingsbruker.navKontor()).isEqualTo(MOCK_ENHET_ID);
-        assertThat(arenaOppfolgingsbruker.hovedmaalkode()).isEqualTo(MOCK_HOVEDMAAL);
-    }
-
-    @Test
-    public void skal_returnere_not_found_om_person_ikke_funnet_oppfolgingsbruker() {
-        String apiUrl = "http://localhost:" + wireMockRule.port();
-        VeilarbarenaClientImpl veilarbarenaClient = new VeilarbarenaClientImpl(apiUrl, apiScope,authServiceMock);
-        givenThat(post(urlEqualTo("/veilarbarena/api/v4/hent-oppfolgingsbruker")).withRequestBody(equalToJson("{\"fnr\":\""+MOCK_FNR+"\"}"))
-                .willReturn(aResponse().withStatus(204)));
-
-        var result = veilarbarenaClient.hentOppfolgingsbruker(MOCK_FNR);
-
-        assertThat(result).isInstanceOf(ArenaOppfolginsBrukerOppslagResult.NotFound.class);
-    }
-
-    @Test
-    public void skal_returnere_empty_om_man_ikke_har_tilgang_oppfolgingsbruker() {
-        String apiUrl = "http://localhost:" + wireMockRule.port();
-        VeilarbarenaClientImpl veilarbarenaClient = new VeilarbarenaClientImpl(apiUrl, apiScope, authServiceMock);
-        givenThat(post(urlEqualTo("/veilarbarena/api/v4/hent-oppfolgingsbruker")).withRequestBody(equalToJson("{\"fnr\":\""+MOCK_FNR+"\"}"))
-                .willReturn(aResponse().withStatus(403)));
-
-        var result = veilarbarenaClient.hentOppfolgingsbruker(MOCK_FNR);
-
-        assertThat(result).isInstanceOf(ArenaOppfolginsBrukerOppslagResult.Fail.class);
-    }
-
-    @Test
-    public void skal_returnere_empty_om_ugyldig_identifikator_oppfolgingsbruker() {
-        String apiUrl = "http://localhost:" + wireMockRule.port();
-        VeilarbarenaClientImpl veilarbarenaClient = new VeilarbarenaClientImpl(apiUrl, apiScope, authServiceMock);
-
-        givenThat(post(urlEqualTo("/veilarbarena/api/v4/hent-oppfolgingsbruker")).withRequestBody(equalToJson("{\"fnr\":\""+MOCK_FNR+"\"}"))
-                .willReturn(aResponse().withStatus(400)));
-
-        var result = veilarbarenaClient.hentOppfolgingsbruker(MOCK_FNR);
-
-        assertThat(result).isInstanceOf(ArenaOppfolginsBrukerOppslagResult.Fail.class);
     }
 
     @Test
@@ -144,24 +78,6 @@ public class VeilarbarenaClientImplTest {
         var resultat = veilarbarenaClient.registrerIkkeArbeidsoker(MOCK_FNR);
 
         assertInstanceOf(RegistrerIArenaError.class, resultat);
-    }
-
-    private VeilarbArenaOppfolgingsBruker arenaOppfolgingsBrukerResponse() {
-        return new VeilarbArenaOppfolgingsBruker(
-                "1234",
-                MOCK_FORMIDLINGSGRUPPE,
-                null,
-                MOCK_ENHET_ID,
-                MOCK_KVALIFISERINGSGRUPPE,
-                MOCK_RETTIGHETSGRUPPE,
-                MOCK_HOVEDMAAL,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null);
     }
 }
 
