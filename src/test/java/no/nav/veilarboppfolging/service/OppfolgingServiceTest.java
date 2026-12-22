@@ -18,7 +18,6 @@ import no.nav.veilarboppfolging.client.aap.AapClient;
 import no.nav.veilarboppfolging.client.digdir_krr.KRRData;
 import no.nav.veilarboppfolging.client.tiltakshistorikk.TiltakshistorikkClient;
 import no.nav.veilarboppfolging.client.ungdomsprogram.UngdomsprogramClient;
-import no.nav.veilarboppfolging.client.veilarbarena.ArenaOppfolgingTilstand;
 import no.nav.veilarboppfolging.controller.response.UnderOppfolgingDTO;
 import no.nav.veilarboppfolging.controller.response.VeilederTilgang;
 import no.nav.veilarboppfolging.domain.AvslutningStatusData;
@@ -76,8 +75,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
     private static final String BEGRUNNELSE = "begrunnelse";
     private static final NavIdent NAV_IDENT = NavIdent.of("Z1234");
 
-    private ArenaOppfolgingTilstand arenaOppfolgingTilstand;
-
     private AuthService authService = mock(AuthService.class);
     private KafkaProducerService kafkaProducerService = mock(KafkaProducerService.class);
     private KvpService kvpService = mock(KvpService.class);
@@ -108,7 +105,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
         fnr = Fnr.of(randomString(11));
         aktorId = AktorId.of(randomString(13));
 
-        arenaOppfolgingTilstand = new ArenaOppfolgingTilstand(null, null, null);
         oppfolgingsStatusRepository = new OppfolgingsStatusRepository(new NamedParameterJdbcTemplate(db));
         oppfolgingsPeriodeRepository = new OppfolgingsPeriodeRepository(db, transactor);
         arbeidsoppfolgingskontorRepository = new ArbeidsoppfolgingskontorRepository(new NamedParameterJdbcTemplate(db));
@@ -157,9 +153,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
                 sisteSykmeldingstatusService
                 );
 
-
-        gittArenaOppfolgingStatus("", "");
-
         when(authService.getAktorIdOrThrow(fnr)).thenReturn(aktorId);
         when(authService.getFnrOrThrow(aktorId)).thenReturn(fnr);
         when(authService.getAlleAktorIderOrThrow(fnr)).thenReturn(List.of(aktorId));
@@ -171,7 +164,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
 
     @Test
     public void skal_publisere_paa_kafka_ved_start_paa_oppfolging() {
-        settTilstandFormidlingsgruppe("IARBS");
         oppfolgingsStatusRepository.opprettOppfolging(aktorId);
         assertTrue(oppfolgingsPeriodeRepository.hentOppfolgingsperioder(aktorId).isEmpty());
 
@@ -189,7 +181,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
     public void skal_feile_hvis_bruker_er_under_oppfolging_pa_annen_aktorid() {
         Fnr nyttFnr = Fnr.of(randomString(11));
         AktorId nyAktorId = AktorId.of(randomString(13));
-        settTilstandFormidlingsgruppe("IARBS");
         oppfolgingsStatusRepository.opprettOppfolging(aktorId);
         assertTrue(oppfolgingsPeriodeRepository.hentOppfolgingsperioder(aktorId).isEmpty());
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arenaSyncOppfolgingBrukerRegistrering(fnr, aktorId, Formidlingsgruppe.IARBS, Kvalifiseringsgruppe.BATT));
@@ -207,7 +198,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
         Fnr nyttFnr = Fnr.of(randomString(11));
         AktorId nyAktorId = AktorId.of(randomString(13));
         when(manuellStatusService.hentDigdirKontaktinfo(nyttFnr)).thenReturn(new KRRData(false, nyttFnr.get(), false, false));
-        settTilstandFormidlingsgruppe("IARBS");
         oppfolgingsStatusRepository.opprettOppfolging(aktorId);
         assertTrue(oppfolgingsPeriodeRepository.hentOppfolgingsperioder(aktorId).isEmpty());
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arenaSyncOppfolgingBrukerRegistrering(fnr, aktorId, Formidlingsgruppe.IARBS, Kvalifiseringsgruppe.BATT));
@@ -224,8 +214,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
     @Test
     public void skal_publisere_paa_kafka_ved_avsluttet_oppfolging() {
         startOppfolgingForBruker();
-
-        settTilstandFormidlingsgruppe("ISERV");
 
         reset(kafkaProducerService);
         avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(new ManuellAvregistrering(aktorId, new VeilederRegistrant(new NavIdent(VEILEDER)), ""));
@@ -351,13 +339,10 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
     @Test
     public void skal_ikke_avslutte_oppfolging_hvis_aktive_tiltaksdeltakelser() {
         when(tiltakshistorikkClient.harAktiveTiltaksdeltakelser(List.of(fnr))).thenReturn(true);
-        settTilstandFormidlingsgruppe("IARBS");
         oppfolgingsStatusRepository.opprettOppfolging(aktorId);
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arbeidssokerRegistrering(fnr, aktorId, new BrukerRegistrant(fnr)));
 
         assertUnderOppfolgingLagret(aktorId);
-
-        settTilstandFormidlingsgruppe("ISERV");
 
         reset(kafkaProducerService);
         avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(new ManuellAvregistrering(aktorId, new VeilederRegistrant(new NavIdent(VEILEDER)), ""));
@@ -369,13 +354,10 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
     @Test
     public void skal_ikke_avslutte_oppfolging_hvis_deltaker_i_ungdomsprogrammet() {
         when(ungdomsprogramClient.erDeltakerIUngdomsprogrammet(fnr)).thenReturn(true);
-        settTilstandFormidlingsgruppe("IARBS");
         oppfolgingsStatusRepository.opprettOppfolging(aktorId);
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arbeidssokerRegistrering(fnr, aktorId, new BrukerRegistrant(fnr)));
 
         assertUnderOppfolgingLagret(aktorId);
-
-        settTilstandFormidlingsgruppe("ISERV");
 
         reset(kafkaProducerService);
         avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(new ManuellAvregistrering(aktorId, new VeilederRegistrant(new NavIdent(VEILEDER)), ""));
@@ -386,11 +368,9 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
 
     @Test
     public void skal_ikke_kunne_avslutte_oppfolging_hvis_sykmeldt_uten_arbeidsgiver() {
-        settTilstandFormidlingsgruppe("IARBS");
         oppfolgingsStatusRepository.opprettOppfolging(aktorId);
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arbeidssokerRegistrering(fnr, aktorId, new BrukerRegistrant(fnr)));
         assertUnderOppfolgingLagret(aktorId);
-        settTilstandFormidlingsgruppe("ISERV");
         UUID oppfolgingsperiodeId = oppfolgingsPeriodeRepository.hentGjeldendeOppfolgingsperiode(aktorId).orElseThrow().getUuid();
 
         when(sisteSykmeldingstatusRepository.hentSisteSykmeldingstatus(oppfolgingsperiodeId)).thenReturn(
@@ -406,11 +386,9 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
 
     @Test
     public void skal_kunne_avslutte_oppfolging_hvis_sykmeldt_med_arbeidsgiver() {
-        settTilstandFormidlingsgruppe("IARBS");
         oppfolgingsStatusRepository.opprettOppfolging(aktorId);
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arbeidssokerRegistrering(fnr, aktorId, new BrukerRegistrant(fnr)));
         assertUnderOppfolgingLagret(aktorId);
-        settTilstandFormidlingsgruppe("ISERV");
         UUID oppfolgingsperiodeId = oppfolgingsPeriodeRepository.hentGjeldendeOppfolgingsperiode(aktorId).orElseThrow().getUuid();
 
         when(sisteSykmeldingstatusRepository.hentSisteSykmeldingstatus(oppfolgingsperiodeId)).thenReturn(
@@ -426,11 +404,9 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
 
     @Test
     public void skal_kunne_avslutte_oppfolging_hvis_ikke_lenger_sykmeldt_uten_arbeidsgiver() {
-        settTilstandFormidlingsgruppe("IARBS");
         oppfolgingsStatusRepository.opprettOppfolging(aktorId);
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arbeidssokerRegistrering(fnr, aktorId, new BrukerRegistrant(fnr)));
         assertUnderOppfolgingLagret(aktorId);
-        settTilstandFormidlingsgruppe("ISERV");
         UUID oppfolgingsperiodeId = oppfolgingsPeriodeRepository.hentGjeldendeOppfolgingsperiode(aktorId).orElseThrow().getUuid();
 
         when(sisteSykmeldingstatusRepository.hentSisteSykmeldingstatus(oppfolgingsperiodeId)).thenReturn(
@@ -447,13 +423,11 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
     @Test
     public void skal_ikke_kunne_avslutte_oppfolging_hvis_oppfolging_er_forlenget() {
         when(fjernKandidatForUtmeldingService.erOppfolgingForlenget(any())).thenReturn(true);
-        settTilstandFormidlingsgruppe("IARBS");
         oppfolgingsStatusRepository.opprettOppfolging(aktorId);
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arbeidssokerRegistrering(fnr, aktorId, new BrukerRegistrant(fnr)));
 
         assertUnderOppfolgingLagret(aktorId);
 
-        settTilstandFormidlingsgruppe("ISERV");
 
         reset(kafkaProducerService);
         avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(new ArenaIservKanIkkeReaktiveres(aktorId));
@@ -465,13 +439,11 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
     @Test
     public void veileder_skal_kunne_avslutte_oppfolging_hvis_oppfolging_er_forlenget() {
         when(fjernKandidatForUtmeldingService.erOppfolgingForlenget(any())).thenReturn(true);
-        settTilstandFormidlingsgruppe("IARBS");
         oppfolgingsStatusRepository.opprettOppfolging(aktorId);
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arbeidssokerRegistrering(fnr, aktorId, new BrukerRegistrant(fnr)));
 
         assertUnderOppfolgingLagret(aktorId);
 
-        settTilstandFormidlingsgruppe("ISERV");
 
         reset(kafkaProducerService);
         avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(new ManuellAvregistrering(aktorId, new VeilederRegistrant(new NavIdent(VEILEDER)), ""));
@@ -537,7 +509,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
     public void kanAvslutteSelvOmManErAktivIArenaHvisAvslutningGjøresManuelt() {
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arbeidssokerRegistrering(fnr, aktorId, new VeilederRegistrant(NAV_IDENT)));
         assertUnderOppfolgingLagret(aktorId);
-        gittArenaOppfolgingStatus("ARBS", null);
 
         KunneAvsluttesResultat avslutningStatusData = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(
                 new ManuellAvregistrering(aktorId, new VeilederRegistrant(new NavIdent(VEILEDER)), "")
@@ -550,7 +521,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
     public void kanAvslutteSelvOmManErAktivIArenaHvisAvslutningGjøresAvAdmin() {
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arbeidssokerRegistrering(fnr, aktorId, new VeilederRegistrant(NAV_IDENT)));
         assertUnderOppfolgingLagret(aktorId);
-        gittArenaOppfolgingStatus("ARBS", null);
         var oppfolgingsperiodeId = oppfolgingsPeriodeRepository.hentOppfolgingsperioder(aktorId).getFirst().getUuid();
 
         KunneAvsluttesResultat avslutningStatusData = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(new AdminAvregistrering(aktorId, new VeilederRegistrant(new NavIdent(VEILEDER)), "", oppfolgingsperiodeId));
@@ -562,7 +532,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
     public void kanAvslutteOmManErAktivIArenaHvisAvslutningEr_UtmeldtEtter28Dager() {
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arbeidssokerRegistrering(fnr, aktorId, new VeilederRegistrant(NAV_IDENT)));
         assertUnderOppfolgingLagret(aktorId);
-        gittArenaOppfolgingStatus("ARBS", null);
 
         KunneAvsluttesResultat avslutningStatusData = avsluttOppfolgingService.avsluttOppfolgingHvisKanAvsluttes(new UtmeldtEtter28Dager(aktorId));
 
@@ -586,8 +555,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arbeidssokerRegistrering(fnr, aktorId, new VeilederRegistrant(NAV_IDENT)));
         assertUnderOppfolgingLagret(aktorId);
 
-        gittArenaOppfolgingStatus("ISERV", "");
-
         AvslutningStatusData avslutningStatusData = avsluttOppfolgingService.hentAvslutningstatusForManuellAvslutning(fnr);
 
         assertFalse(avslutningStatusData.getKanAvslutte());
@@ -599,8 +566,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
         when(ungdomsprogramClient.erDeltakerIUngdomsprogrammet(fnr)).thenReturn(true);
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arbeidssokerRegistrering(fnr, aktorId, new VeilederRegistrant(NAV_IDENT)));
         assertUnderOppfolgingLagret(aktorId);
-
-        gittArenaOppfolgingStatus("ISERV", "");
 
         AvslutningStatusData avslutningStatusData = avsluttOppfolgingService.hentAvslutningstatusForManuellAvslutning(fnr);
 
@@ -614,8 +579,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arbeidssokerRegistrering(fnr, aktorId, new VeilederRegistrant(NAV_IDENT)));
         assertUnderOppfolgingLagret(aktorId);
 
-        gittArenaOppfolgingStatus("ISERV", "");
-
         AvslutningStatusData avslutningStatusData = avsluttOppfolgingService.hentAvslutningstatusForManuellAvslutning(fnr);
 
         assertFalse(avslutningStatusData.getKanAvslutte());
@@ -627,8 +590,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
         when(aapClient.harAap(fnr.get())).thenReturn(true);
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arbeidssokerRegistrering(fnr, aktorId, new VeilederRegistrant(NAV_IDENT)));
         assertUnderOppfolgingLagret(aktorId);
-
-        gittArenaOppfolgingStatus("ISERV", "");
 
         AvslutningStatusData avslutningStatusData = avsluttOppfolgingService.hentAvslutningstatusForManuellAvslutning(fnr);
 
@@ -709,16 +670,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
         return sisteOppfolgingsperiode != null && sisteOppfolgingsperiode.getStartDato() != null && sisteOppfolgingsperiode.getSluttDato() == null;
     }
 
-    private void settTilstandFormidlingsgruppe(String formidlingsgruppe) {
-        arenaOppfolgingTilstand = new ArenaOppfolgingTilstand(
-                formidlingsgruppe, arenaOppfolgingTilstand.getServicegruppe(), arenaOppfolgingTilstand.getInaktiveringsdato());
-    }
-
-    private void gittArenaOppfolgingStatus(String formidlingskode, String kvalifiseringsgruppekode) {
-        arenaOppfolgingTilstand = new ArenaOppfolgingTilstand(
-                formidlingskode, kvalifiseringsgruppekode, arenaOppfolgingTilstand.getInaktiveringsdato());
-    }
-
     private void gittReservasjonIKrr(boolean reservert) {
         KRRData kontaktinfo = new KRRData(false, "fnr", false, reservert);
 
@@ -735,7 +686,6 @@ public class OppfolgingServiceTest extends IsolatedDatabaseTest {
     }
 
     private void startOppfolgingForBruker() {
-        settTilstandFormidlingsgruppe("IARBS");
         oppfolgingsStatusRepository.opprettOppfolging(aktorId);
         startOppfolgingService.startOppfolgingHvisIkkeAlleredeStartet(OppfolgingsRegistrering.Companion.arenaSyncOppfolgingBrukerRegistrering(fnr, aktorId, Formidlingsgruppe.IARBS, Kvalifiseringsgruppe.BATT));
 

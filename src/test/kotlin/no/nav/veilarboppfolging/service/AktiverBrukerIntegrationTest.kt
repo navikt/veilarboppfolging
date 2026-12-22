@@ -118,7 +118,6 @@ class AktiverBrukerIntegrationTest : IntegrationTest() {
         mockInternBrukerAuthOk(veilederUUID, AKTOR_ID, FNR, veilederIdent)
         mockPoaoTilgangHarTilgangTilBruker(veilederUUID, FNR, Decision.Permit, TilgangType.SKRIVE)
         mockPoaoTilgangHarTilgangTilEnhet(veilederUUID, enhetId)
-        mockVeilarbArenaOppfolgingsBruker(FNR, Formidlingsgruppe.ISERV, oppfolgingsEnhet = enhetId.get())
 
         startOppfolgingSomArbeidsoker(AKTOR_ID, FNR)
         avsluttOppfolgingManueltSomVeileder(AKTOR_ID, veilederIdent, begrunnelse = avsluttBegrunnelse)

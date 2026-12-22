@@ -15,22 +15,4 @@ class ArenaOppfolgingTilstand(
     val servicegruppe: String?,
     var inaktiveringsdato: LocalDate?
 ) {
-    companion object {
-        fun fraArenaBruker(veilarbArenaOppfolgingsBruker: VeilarbArenaOppfolgingsBruker): ArenaOppfolgingTilstand {
-            return ArenaOppfolgingTilstand(
-                veilarbArenaOppfolgingsBruker.formidlingsgruppekode,
-                veilarbArenaOppfolgingsBruker.kvalifiseringsgruppekode,
-                Optional.ofNullable<ZonedDateTime?>(veilarbArenaOppfolgingsBruker.iservFraDato).map(
-                    Function { obj: ZonedDateTime? -> obj!!.toLocalDate() }).orElse(null)
-            )
-        }
-
-        fun fraLocalArenaOppfolging(lokaleData: LocalArenaOppfolging): ArenaOppfolgingTilstand {
-            return ArenaOppfolgingTilstand(
-                lokaleData.formidlingsgruppe.name,
-                lokaleData.kvalifiseringsgruppe.name,
-                Optional.ofNullable<LocalDate?>(lokaleData.iservFraDato).orElse(null)
-            )
-        }
-    }
 }

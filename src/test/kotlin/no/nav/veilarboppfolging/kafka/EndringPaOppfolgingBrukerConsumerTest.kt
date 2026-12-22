@@ -19,7 +19,6 @@ import no.nav.tms.varsel.action.Varseltype
 import no.nav.veilarboppfolging.IntegrationTest
 import no.nav.veilarboppfolging.client.pdl.ForenkletFolkeregisterStatus
 import no.nav.veilarboppfolging.client.pdl.FregStatusOgStatsborgerskap
-import no.nav.veilarboppfolging.client.veilarbarena.ArenaOppfolginsBrukerOppslagResult
 import no.nav.veilarboppfolging.client.veilarbarena.VeilarbarenaClient
 import no.nav.veilarboppfolging.ident.randomAktorId
 import no.nav.veilarboppfolging.ident.randomFnr
@@ -131,7 +130,6 @@ class EndringPaOppfolgingBrukerConsumerTest: IntegrationTest() {
         val formidlingsgruppe = Formidlingsgruppe.ISERV
         val kvalifiseringsgruppe = Kvalifiseringsgruppe.VURDU
         mockEnhetINorg("8989", "Nav enhet")
-        mockPersonFinnesIkkeIArena()
         assert(oppfolgingsStatusRepository.hentOppfolging(aktorId).isEmpty) { "Ny bruker skal IKKE ha oppfølgingsstatus" }
         val oppfolgingsperioder = oppfolgingService.hentOppfolgingsperioder(fnr)
         assert(oppfolgingsperioder.isEmpty()) { "Bruker skal ikke ha oppfølgingsperioder" }
@@ -174,24 +172,17 @@ class EndringPaOppfolgingBrukerConsumerTest: IntegrationTest() {
 
     @Test
     fun `skal håndtere brukere som mangler oppfølgingsstatus`() {
-        mockPersonFinnesIkkeIArena()
-
         assert(oppfolgingsStatusRepository.hentOppfolging(aktorId).isEmpty)
     }
 
     @Test
     fun `skal håndtere brukere som har oppfølging men bare ikke fått status fra arena`() {
         startOppfolgingSomArbeidsoker(aktorId, fnr)
-        mockPersonFinnesIkkeIArena()
         val statusEtterEndring = oppfolgingsStatusRepository.hentOppfolging(aktorId)
         assertEquals(true, statusEtterEndring.get().underOppfolging)
         assertTrue(statusEtterEndring.get().localArenaOppfolging.isEmpty)
         assertEquals(null, statusEtterEndring.get().veilederId)
         assertEquals(0, statusEtterEndring.get().gjeldendeKvpId)
-    }
-
-    private fun mockPersonFinnesIkkeIArena() {
-        `when`(veilarbarenaClient.hentOppfolgingsbruker(fnr)).thenReturn(ArenaOppfolginsBrukerOppslagResult.NotFound())
     }
 
     @Test
