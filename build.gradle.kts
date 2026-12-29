@@ -4,9 +4,9 @@ val commonVersion = "4.2026.12.02_07.46-685e4d5ddb15"
 val ptoSchemaVersion = "2.2026.06.16_10.51-c03b8278b27d"
 val poaoTilgangVersion = "4.2026.11.23_08.40-fd799ad27a28"
 val wiremockVersion = "3.13.3"
-val schedlockVersion = "7.12.0"
+val schedlockVersion = "7.13.0"
 val googleCloudLibrariesBomVersion = "26.97.0"
-val springDoc = "3.3.0"
+val springDoc = "3.3.1"
 val tmsMicrofrontendBuilder = "3.0.0"
 val tmsVarselBuilder = "2.2.0"
 val logstashVersion = "9.0"
@@ -24,7 +24,7 @@ plugins {
     val kotlinVersion = "2.4.21"
     kotlin("jvm") version kotlinVersion
     kotlin("plugin.spring") version kotlinVersion
-    id("org.springframework.boot") version "4.2.0"
+    id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
     id("jacoco")
     id("org.sonarqube") version "7.6.0.18749"
